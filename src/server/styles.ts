@@ -1,0 +1,366 @@
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describeRecipe, queueStudy } from './agentJobs.ts';
+import { cleanLook, type CaptionSettings, type Look } from './captionConfig.ts';
+import { setMove } from './composition.ts';
+import { FFMPEG, run } from './exec.ts';
+import { placeSound } from './sfx.ts';
+import { place as placeBroll, type Item } from './broll.ts';
+import { choose, graphics, weight, type Shot } from './direct.ts';
+import { addMotion } from './motionLayer.ts';
+import { profileOf, reels } from './instagram.ts';
+import { ownDownloader } from './getDownloader.ts';
+import { cleanRecipe, type Recipe } from './recipes.ts';
+export type { Recipe };
+import { habits, measureVideo, type Habits, type Measured } from './styleMeasure.ts';
+
+// A style is a folder in styles/. A built-in one holds its guide and sample; a cloned one holds the videos studied,
+// what was measured, and what to do with it.
+export const MOST = 10;
+export interface Style {
+  id: string; name: string; source: string; made: number; status: 'fetching' | 'measuring' | 'ready' | 'failed'; progress: string; error?: string;
+  habits?: Habits;
+  /** Written by the person's agent after watching the videos (recipe.json). */
+  captions?: Look['style'] | null; recipe?: Recipe | null;
+  /** A guide the agent adapts to each video: nothing is added by rule or by rhythm, and the person is asked first. */
+  guide?: boolean;
+  /** A folder in styles/ holding the full guide (SKILL.md) the editing agent reads. */
+  skill?: string;
+  /** What a built-in style is for. */
+  about?: string; builtin?: boolean; theme?: 'receipts' | 'halo';
+  /** One line each for captions, cuts, camera, graphics and sound. */
+  brief?: string[];
+  /** There is footage to show what it looks like. Set when the style is sent to the page, not saved. */
+  preview?: boolean;
+  /** Where the sample edit shows graphics: [start, seconds, 'o' when over the speaker]. Read from beside the preview. */
+  sample?: { length: number; marks: [number, number, string?][] };
+}
+
+/** Styles that ship with the app. Their sample videos are not part of it: see previewFile. */
+export const PRESETS: Style[] = [{
+  id: 'preset-style-1', name: 'Style 1', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true,
+  about: 'Dark, cinematic talking head. A look and a way of deciding, fitted to what you say and the footage you have.',
+  brief: [
+    'Small quiet captions; the word a line turns on becomes a large italic.',
+    'Pauses and fillers out. The pace follows how you speak and what the line needs.',
+    'Punches in on the lines that matter and holds still when words or graphics need room.',
+    'Designed around your script. Your agent asks for clips, screenshots and numbers before building.',
+    'Sound only where something happens on screen.',
+  ],
+  habits: { videos: 3, seconds: 41, cuts: { shot: 2.2, perMinute: 27, hook: 1.2, pause: 0.22 }, camera: { punch: 0.5, punchScale: 1.2, zoom: 0.1, push: 0.4, pull: 0.1, shake: 0 }, sound: { effects: 0.45, music: false } },
+  captions: { words: 3, chars: 16, letters: 'spoken', place: 'low', size: 84, punctuation: 'trim', look: 'style-1', motion: 'none' },
+  recipe: {
+    summary: 'A guide, not a template. The sample on the Styles page is one video edited this way: never copy its scenes, timings or order. Keep the look; decide every moment from this script, this footage and what the person gives you.',
+    cuts: ['Remove pauses, fillers and retakes. Keep a breath where the meaning needs one.', 'Open on the strongest line when it can stand first.', 'Change what is on screen when the idea changes, not on a timer.'],
+    camera: ['Frame by this footage: where the head is, how much room is above it.', 'Punch in (1.1 to 1.3) when a line matters, a slow push when it builds, still while words or a graphic need room.', 'A pull back from close suits an opening that starts mid-thought. Use it only then.'],
+    type: ['Playfair Display italic for the word that matters, Inter for everything else. No other fonts. Tight letter spacing.', 'Captions in the "style-1" look. Mark a word only where the line turns; most captions get none.', 'Words stay off the face and the product. Colours come from this footage; one accent, white otherwise.'],
+    motion: [
+      'Pick the device by what the line is doing. Most lines need none: stay on the person.',
+      'Naming the big idea, with room above the head: a large title behind the speaker.',
+      'A decision, a turn or a short list: the picture shrinks to a card on plain paper with the words large above it.',
+      'A number, goal, process or comparison: split screen, a graphic above that explains it, the speaker below. Lit, dimensional, one finish.',
+      'Numbered steps: a quiet marker with the number. Their own product, place or work: show their clip or screenshot full screen.',
+      'Design each graphic for its content; do not reuse one from the sample. No glass cards, no invented figures.',
+    ],
+    sound: ['A whoosh on a change of scene, a low hit on the biggest line, a riser before it when it is earned.', 'Nothing on punch-ins or ordinary caption changes.'],
+    effects: ['behind-text for a big idea when the head leaves room.', 'tr-flash or tr-zoom-in where the idea changes; other cuts stay plain.'],
+    captionStyles: ['inter-playfair for a hook, number or payoff that earns it.'],
+  },
+}, {
+  id: 'preset-style-2', name: 'Style 2', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-2',
+  about: 'Premium depth: you in a soft out-of-focus room, big close-set type, and your clips framed so people step out of them.',
+  brief: [
+    'Small close-set captions; the word a line turns on grows heavy.',
+    'Pauses and fillers out. The pace follows how you speak and what the line needs.',
+    'Gentle punch-ins and slow pushes. Fast transitions only where the idea changes.',
+    'Your clips and screenshots framed, split or full screen. Your agent asks for them before building.',
+    'A soft whoosh on a change of scene, little else.',
+  ],
+  habits: { videos: 1, seconds: 56, cuts: { shot: 2.6, perMinute: 23, hook: 2.1, pause: 0.22 }, camera: { punch: 0.4, punchScale: 1.15, zoom: 0.1, push: 0.45, pull: 0.1, shake: 0 }, sound: { effects: 0.4, music: false } },
+  captions: { words: 3, chars: 18, letters: 'spoken', place: 'low', size: 84, punctuation: 'trim', look: 'style-2', motion: 'none' },
+  recipe: {
+    summary: 'A guide, not a template: read the full guide skill named at the top of the job. Premium depth. Decide every moment from this script, this footage and what the person gives you; never copy the sample’s scenes or timings.',
+    cuts: ['Remove pauses, fillers and retakes.', 'Change the picture when the idea changes, not on a timer.'],
+    camera: ['A slow push as the default; a punch (1.1 to 1.2) on the line that matters; still under titles.'],
+    type: ['Inter only, set very close. Solid warm white: never a gradient, glow or outline on letters.', 'Hierarchy by size and weight: a quiet small line over one huge heavy line.'],
+    motion: ['depth-room behind the speaker where their own wall is flat or busy.', 'Their clips: framed with heads breaking out, split screen for two things, full screen close for a feeling.'],
+    sound: ['A whoosh on a change of scene, a low hit on a point title. Nothing on punch-ins or captions.'],
+    effects: ['depth-room for speaker shots.', 'tr-zoom-in into a clip, tr-split-doors into a comparison, tr-whip to a new point, tr-flash into the payoff.'],
+    captionStyles: ['Captions in "style-2"; mark a word only where the line turns.', 'inter-stack for the hook, a point title or the payoff.'],
+  },
+}, {
+  id: 'preset-style-3', name: 'Style 3', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-3',
+  about: 'Paper and type: warm film footage that steps onto off-white paper, a tall serif typed for what is felt, quiet and personal.',
+  brief: [
+    'Small condensed words as you say them; the word a line turns on typed tall in serif.',
+    'Cut to the story: the doubt, the turn, what you know now. Pauses and fillers out.',
+    'Slow push-ins on you; hard cuts between full screen and paper.',
+    'Photo, video card, old player and your own clips, chosen line by line. Your agent asks for footage first.',
+    'Your voice first, soft clicks and whooshes only.',
+  ],
+  habits: { videos: 1, seconds: 45, cuts: { shot: 3, perMinute: 20, hook: 3.5, pause: 0.25 }, camera: { punch: 0.25, punchScale: 1.12, zoom: 0.1, push: 0.6, pull: 0.05, shake: 0 }, sound: { effects: 0.3, music: false } },
+  captions: { words: 5, chars: 30, letters: 'spoken', place: 'low', size: 84, punctuation: 'keep', look: 'style-3', motion: 'none' },
+  recipe: {
+    summary: 'A guide, not a template: read the full guide skill named at the top of the job. Paper and type. Graphics, words and timing come from this script and footage; the theme stays. Never copy the sample’s scenes.',
+    cuts: ['Keep the arc: old belief, turn, what they know now, in the order said.', 'Remove pauses, fillers and retakes.'],
+    camera: ['Slow push on talking shots; a closer crop for the hardest line. No shake.'],
+    type: ['Instrument Serif capitals for the felt word; Roboto Condensed for speech. Cream on footage, ink on paper.'],
+    motion: ['Tall words type on; cards grow, windows come into focus, strips wipe, pen lines draw.', 'Hard cuts between full screen and paper. Fine lines over both.'],
+    sound: ['A soft click on a typed word, a quiet whoosh on a card. Nothing loud.'],
+    effects: ['serif-type on the turning word; paper-band to open; paper-shrink to end.', 'paper-photo, paper-card, paper-player where the line calls for them; none twice in a row.'],
+    captionStyles: ['Captions in "style-3", plain, no highlighted words.'],
+  },
+}];
+
+const STYLES = fileURLToPath(new URL('../../styles', import.meta.url));
+/** Every style, built-in and cloned, lives here. RV_STYLES points tests somewhere else. */
+export const stylesDir = () => process.env.RV_STYLES || STYLES;
+export const folder = (id: string) => {
+  if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error('no such style');
+  return join(stylesDir(), id);
+};
+const video = (f: string) => /\.(mp4|mov|webm|m4v|mkv)$/i.test(f);
+
+async function save(style: Style) {
+  const file = join(folder(style.id), 'style.json');
+  await writeFile(`${file}.part`, JSON.stringify(style, null, 2));
+  await rename(`${file}.part`, file);
+}
+
+export async function read(id: string): Promise<Style> {
+  const built = PRESETS.find((s) => s.id === id);
+  if (built) return built;
+  const style = JSON.parse(await readFile(join(folder(id), 'style.json'), 'utf8')) as Style;
+  // What an agent wrote is brought into range like anything else from outside. A half-written file reads as not there yet.
+  const written = await readFile(join(folder(id), 'recipe.json'), 'utf8').then((t) => JSON.parse(t) as Record<string, unknown>).catch(() => null);
+  const captions = written?.captions ?? style.captions;
+  return { ...style, id, recipe: written ? cleanRecipe(written) : null, captions: captions ? cleanLook({ style: captions }).style : null };
+}
+
+/** Jobs running in this process. A saved "measuring" without one means the app was closed part way. */
+const running = new Set<string>();
+
+/** The footage that shows a style: its sample edit (preview.mp4), or else the first video it was learned from. Neither is committed. */
+export async function previewFile(id: string) {
+  const dir = folder(id), made = join(dir, 'preview.mp4');
+  if (existsSync(made)) return made;
+  const first = (await readdir(join(dir, 'videos')).catch(() => [])).filter(video).sort()[0];
+  return first ? join(dir, 'videos', first) : undefined;
+}
+export const shown = (all: Style[]) => Promise.all(all.map(async (s) => {
+  const sample = await readFile(join(folder(s.id), 'preview.json'), 'utf8').then(JSON.parse).catch(() => undefined);
+  return { ...s, preview: !!(await previewFile(s.id)), ...(Array.isArray(sample?.marks) && sample.length > 0 && { sample }) };
+}));
+
+export async function list(home: string): Promise<Style[]> {
+  // Built-in folders hold no style.json: they are listed from PRESETS.
+  const ids = await readdir(stylesDir()).catch(() => []);
+  const found = await Promise.all(ids.filter((id) => !PRESETS.some((p) => p.id === id)).map((id) => read(id).catch(() => null)));
+  return found.filter((s) => s !== null).map((s) => (['fetching', 'measuring'].includes(s.status) && !running.has(join(home, s.id)) ? { ...s, status: 'failed' as const, error: 'it was interrupted: remove it and start again' } : s)).sort((a, b) => b.made - a.made);
+}
+
+export async function create(home: string, name: string, source: string): Promise<Style> {
+  const label = name.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40);
+  if (!label) throw new Error('give the style a name');
+  const base = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'style';
+  let id = base;
+  for (let i = 2; existsSync(join(stylesDir(), id)) || PRESETS.some((p) => p.id === id); i++) id = `${base}-${i}`;
+  await mkdir(join(folder(id), 'videos'), { recursive: true });
+  const style: Style = { id, name: label, source, made: Date.now(), status: 'fetching', progress: 'Waiting for videos' };
+  await save(style);
+  running.add(join(home, id));
+  return style;
+}
+
+export async function remove(home: string, id: string) {
+  if (PRESETS.some((p) => p.id === id)) throw new Error('built-in styles stay');
+  await rm(folder(id), { recursive: true, force: true });
+  running.delete(join(home, id));
+}
+
+/** Several links, one a line or spaced: reels, shorts or a channel. */
+export function links(text: string) {
+  const found = text.split(/[\s,]+/).filter(Boolean);
+  if (found.length > MOST) throw new Error(`paste up to ${MOST} links`);
+  if (found.length > 1 && found.some(profileOf)) throw new Error('paste one profile link, or up to 10 reel links');
+  return found.map(channel);
+}
+
+/** Only the places short videos are posted, and never anything the downloader could read as an option. */
+export function channel(link: string) {
+  let url: URL;
+  try { url = new URL(link.trim()); } catch { throw new Error('paste the full link to the creator\'s page, starting with https://'); }
+  const host = url.hostname.replace(/^(www|m)\./, '');
+  if (url.protocol !== 'https:' || !['youtube.com', 'youtu.be', 'tiktok.com', 'instagram.com'].includes(host)) throw new Error('use a YouTube, TikTok or Instagram link');
+  if (host === 'instagram.com' && !profileOf(url.href) && !/^\/([\w.]+\/)?(reel|reels|p|tv)\/[\w-]+/.test(url.pathname)) throw new Error('paste an Instagram profile link or reel links');
+  // A YouTube channel's front page lists tabs, not videos.
+  if (host === 'youtube.com' && /^\/(@[^/]+|(c|channel|user)\/[^/]+)\/?$/.test(url.pathname)) url.pathname = `${url.pathname.replace(/\/$/, '')}/shorts`;
+  return url.href;
+}
+
+export function downloader(): string | null {
+  const names = process.env.RV_YTDLP ? [process.env.RV_YTDLP] : [ownDownloader(), ...(process.env.PATH ?? '').split(delimiter).map((d) => join(d, 'yt-dlp'))];
+  return names.find((p) => p && existsSync(p)) ?? null;
+}
+
+export const downloadArgs = (urls: string[], into: string, cookies?: string) => [
+  ...(cookies ? ['--cookies', cookies] : []),
+  '--ignore-config', '--no-warnings', '--ignore-errors', '--playlist-end', String(MOST), '--max-downloads', String(MOST), '--max-filesize', '200M', '--match-filter', 'duration <=? 300',
+  '-f', 'bv*[height<=1280]+ba/b[height<=1280]/b', '--merge-output-format', 'mp4', '--ffmpeg-location', FFMPEG, '-o', join(into, '%(autonumber)02d.%(ext)s'), '--', ...urls,
+];
+
+async function download(urls: string[], into: string, cookies?: string) {
+  const tool = downloader();
+  if (!tool) throw new Error('to fetch from a link, get the downloader on the Styles page first, or add the video files yourself');
+  // It exits with an error when it stops at the limit or one video fails, so what arrived is what counts.
+  const failure = await run(tool, downloadArgs(urls, into, cookies)).then(() => '', (e: Error) => e.message);
+  if (!(await readdir(into)).some(video)) throw new Error(`nothing could be downloaded. Some videos need a sign-in or are private: save them yourself and add the files. ${failure.slice(0, 200)}`);
+}
+
+/** What the page shows while a style is being learned: each video as it arrives, with what was measured in it. */
+export async function study(id: string) {
+  const dir = folder(id), style = { ...await read(id), preview: !!(await previewFile(id)) };
+  const files = style.builtin ? [] : (await readdir(join(dir, 'videos')).catch(() => [])).filter(video).sort().slice(0, MOST);
+  const measured = await readFile(join(dir, 'measured.json'), 'utf8').then((t) => JSON.parse(t) as Measured[]).catch(() => []);
+  return {
+    style,
+    videos: files.map((file) => {
+      const m = measured.find((x) => x.file.endsWith(file));
+      return { file, seconds: m?.seconds, cuts: m?.cutCount, shot: m ? +(m.seconds / Math.max(1, m.shots.length)).toFixed(1) : undefined };
+    }),
+  };
+}
+
+/** One of a style's own videos or a still from it, for showing on this computer only. */
+export async function media(id: string, file: string, still: boolean) {
+  if (!/^\d{2}\.\w{3,4}$/.test(file) || !video(file)) return null;
+  const dir = folder(id), from = join(dir, 'videos', file);
+  if (!existsSync(from)) return null;
+  if (!still) return from;
+  const to = join(dir, 'stills', `${file}.jpg`);
+  if (!existsSync(to)) {
+    await mkdir(join(dir, 'stills'), { recursive: true });
+    await run(FFMPEG, ['-v', 'error', '-y', '-ss', '1', '-i', from, '-frames:v', '1', '-vf', 'scale=360:-2', to]).catch(() => {});
+  }
+  return existsSync(to) ? to : null;
+}
+
+/** Fetches the videos if a link was given, then measures each. Progress is saved as it goes. */
+export async function build(home: string, id: string, get = download, measure = measureVideo, profile = reels) {
+  const dir = folder(id), videos = join(dir, 'videos');
+  let style = await read(id);
+  const note = async (change: Partial<Style>) => { style = { ...style, ...change }; await save(style); };
+  try {
+    if (style.source) {
+      let wanted = links(style.source), cookies: string | undefined;
+      const account = wanted.length === 1 ? profileOf(wanted[0]) : null;
+      if (account) {
+        // The downloader is checked before asking anyone to sign in.
+        if (get === download && !downloader()) throw new Error('get the downloader on the Styles page first, or add the video files yourself');
+        let saying = Promise.resolve();
+        ({ links: wanted, cookies } = await profile(home, account, MOST, (progress) => { saying = saying.then(() => note({ progress })); }));
+        await saying;
+      }
+      await note({ progress: `Fetching up to ${MOST} videos` });
+      try { await get(wanted, videos, cookies); } finally { if (cookies) await rm(cookies, { force: true }); }
+    }
+    const files = (await readdir(videos)).filter(video).sort().slice(0, MOST);
+    if (!files.length) throw new Error('add at least one video');
+    await mkdir(join(dir, 'sheets'), { recursive: true });
+    const measured: Measured[] = [];
+    for (const [i, file] of files.entries()) {
+      await note({ status: 'measuring', progress: `Measuring video ${i + 1} of ${files.length}` });
+      // One unreadable file does not spoil the rest.
+      await measure(join(videos, file), join(dir, 'sheets', `${file.replace(/\.\w+$/, '')}.jpg`)).then((m) => measured.push({ ...m, file }), () => {});
+      // Saved as it goes, so the page can show each video's numbers while the next is read.
+      await writeFile(join(dir, 'measured.json'), JSON.stringify(measured, null, 2));
+    }
+    if (!measured.length) throw new Error('none of those videos could be read');
+    await note({ status: 'ready', progress: '', habits: habits(measured) });
+    await queueStudy(home, style, dir);
+  } catch (error) {
+    await note({ status: 'failed', progress: '', error: (error as Error).message.slice(0, 400) }).catch(() => {});
+  } finally { running.delete(join(home, id)); }
+}
+
+const between = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+
+/** The cut settings a style asks for. */
+export function cutSettings(base: CaptionSettings, style: Style): CaptionSettings {
+  const h = style.habits;
+  if (!h) return base;
+  return {
+    ...base,
+    ...(style.captions && { style: style.captions, template: '' }),
+    cuts: {
+      ...base.cuts,
+      gap: between(+h.cuts.pause.toFixed(2) || base.cuts.gap, 0.15, 0.8),
+      punch: h.camera.punch >= 0.6 ? 'every' : h.camera.punch >= 0.2 ? 'alternate' : 'off',
+      punchScale: between(h.camera.punchScale, 1.05, 1.7),
+    },
+  };
+}
+
+/** The style a project was created in, if it still exists. */
+export async function projectStyle(root: string): Promise<Style | undefined> {
+  const saved = await readFile(join(root, 'production/style.json'), 'utf8').then((t) => JSON.parse(t) as { id?: unknown }).catch(() => null);
+  return saved?.id ? read(String(saved.id)).catch(() => undefined) : undefined;
+}
+
+/** The longest a shot is left running before it is split. */
+export const longest = (style: Style) => between((style.habits?.cuts.shot ?? 1.8) * 1.8, 1.6, 8);
+
+/** One frame from the first of their videos, kept as the style's picture. */
+export async function poster(id: string) {
+  const dir = folder(id), file = join(dir, 'poster.jpg');
+  if (existsSync(file)) return file;
+  const first = (await readdir(join(dir, 'videos')).catch(() => [])).sort()[0];
+  if (!first) return null;
+  await run(FFMPEG, ['-v', 'error', '-y', '-ss', '1', '-i', join(dir, 'videos', first), '-frames:v', '1', '-vf', 'scale=360:-2', file]).catch(() => {});
+  return existsSync(file) ? file : null;
+}
+
+/** Seconds between graphics: a quieter style shows fewer. */
+const apart = (style: Style) => between((style.habits?.cuts.shot ?? 3) * 1.8, 2.5, 8);
+
+/** Graphics, b-roll, camera moves and sound on a freshly cut take, chosen by what is said and paced by the style. */
+export async function dress(root: string, style: Style, shots: Shot[], home?: string, own: Item[] = []) {
+  const h = style.habits;
+  // A guide is applied by the agent, who reads the script and asks first.
+  if (!h || style.guide) return { moves: 0, effects: 0, graphics: 0, broll: 0 };
+  const file = join(root, 'compositions/cut.html'), index = join(root, 'index.html');
+  let cut = await readFile(file, 'utf8');
+  const heavy = shots.map((s) => weight(s.words.map((w) => w.text).join(' ')));
+  const taken = new Set<number>();
+  let moves = 0;
+  // Rarest first, so the strongest lines get the strongest moves.
+  for (const move of (['shake', 'zoom', 'pull', 'push'] as const).slice().sort((a, b) => h.camera[a] - h.camera[b])) {
+    for (const i of choose(shots.length, h.camera[move], taken, move === 'shake' || move === 'zoom' ? heavy : [])) { cut = setMove(cut, shots[i].id, move === 'pull' && style.theme === 'receipts' ? 'snap' : move); moves++; }
+  }
+  await writeFile(file, cut);
+
+  const shown = graphics(shots, apart(style));
+  await addMotion(root, shown, style.theme);
+  // A white screen must not sit under a white graphic.
+  const open = style.theme === 'halo' ? shots.map((s) => (shown.some((g) => Math.min(g.at + g.length, s.from + s.length) - Math.max(g.at, s.from) > 0.35) ? { ...s, length: 0 } : s)) : shots;
+  const covered = await placeBroll(root, home, open, own, style.theme);
+
+  let page = await readFile(index, 'utf8'), effects = 0;
+  const heard: number[] = [];
+  const add = async (kind: string, at: number, volume: number) => {
+    if (heard.some((t) => Math.abs(t - at) < 0.5)) return;
+    page = (await placeSound(root, page, kind, Math.max(0, +at.toFixed(2)), volume)).source;
+    heard.push(at); effects++;
+  };
+  if (h.sound.effects > 0) {
+    // What appears is heard first; then cuts get their whooshes at the style's rate.
+    for (const g of shown) await add(g.kind === 'stat' ? (g.mood === 'down' ? 'boom' : 'ding') : g.kind === 'heading' ? 'boom' : 'pop', g.at + 0.05, 0.45);
+    for (const i of choose(shots.length, h.sound.effects, new Set())) await add('whoosh', shots[i].from - 0.2, 0.4);
+  }
+  await writeFile(index, page);
+  await mkdir(join(root, 'production'), { recursive: true });
+  await writeFile(join(root, 'production/style.md'), `# Edited in the style “${style.name}”\n\n${style.builtin ? 'A built-in style.' : `Measured over ${h.videos} videos.`}\n\n- Shots about ${h.cuts.shot} s, ${h.cuts.perMinute} cuts a minute, first cut at ${h.cuts.hook} s.\n- Punch-ins on ${Math.round(h.camera.punch * 100)}% of cuts at ${h.camera.punchScale}x. Zoom ${Math.round(h.camera.zoom * 100)}%, push ${Math.round(h.camera.push * 100)}%, shake ${Math.round(h.camera.shake * 100)}% of shots.\n- A sound on ${Math.round(h.sound.effects * 100)}% of cuts. ${h.sound.music ? 'Music runs underneath: ask the person for a track they may use.' : 'No music bed.'}\n- Added: ${shown.length} graphics, ${covered.length} b-roll.\n${style.recipe ? `\n${describeRecipe(style.recipe)}` : ''}`);
+  return { moves, effects, graphics: shown.length, broll: covered.length };
+}

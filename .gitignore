@@ -1,0 +1,13 @@
+node_modules
+dist
+projects
+renders
+.studio
+.taste-skill
+.DS_Store
+.env
+*.log
+# Styles you clone stay yours. Built-in guides are committed; preview footage is not.
+styles/*
+!styles/preset-style-*/
+styles/preset-style-*/preview.*

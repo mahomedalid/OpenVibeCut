@@ -1,0 +1,53 @@
+/* Mockup kit for 1080x1920 compositions. Paste what you use into the composition's <style>, scoped under its root id.
+   Every piece is placed with left/top (and width/height where noted). Never put data-anim on an element that
+   carries a static transform (k-tilt): tilt the wrapper, animate a child.
+   Give a tilt wrapper the width and height of what is in it, or it pivots from its corner. */
+
+/* Backdrops: a lit room, not a flat fill. */
+.k-night { position:absolute; inset:0; background:radial-gradient(1200px 900px at 50% 22%, #1b1c21 0%, #0a0a0c 46%, #000 78%); }
+.k-day { position:absolute; inset:0; background:radial-gradient(1300px 1100px at 50% 24%, #ffffff 0%, #f6f5f2 48%, #e9e7e2 100%); }
+.k-tilt { position:absolute; transform:perspective(2600px) rotateX(5deg) rotateY(-9deg); transform-style:preserve-3d; }
+.k-tilt.other { transform:perspective(2600px) rotateX(5deg) rotateY(9deg); }
+.k-flat { position:absolute; transform:perspective(2600px) rotateX(9deg); }
+
+/* Phone. Size .k-phone (about 560x1150); content goes in .k-screen. */
+.k-phone { position:absolute; width:560px; height:1150px; border-radius:96px; padding:6px;
+  background:linear-gradient(145deg,#8b8d93 0%,#35363b 18%,#6f7177 50%,#2a2b2f 82%,#7d7f85 100%);
+  box-shadow:0 70px 130px rgba(0,0,0,.55), 0 24px 48px rgba(0,0,0,.35), inset 0 0 2px 1px rgba(255,255,255,.35); }
+.k-phone::before, .k-phone::after { content:''; position:absolute; width:6px; border-radius:4px; background:linear-gradient(#77797f,#3a3b40); }
+.k-phone::before { left:-5px; top:230px; height:190px; }
+.k-phone::after { right:-5px; top:300px; height:150px; }
+.k-bezel { position:absolute; inset:6px; border-radius:90px; background:#030304; padding:14px; }
+.k-screen { position:relative; width:100%; height:100%; border-radius:76px; overflow:hidden; background:#000; }
+.k-screen > * { position:absolute; box-sizing:border-box; }
+.k-island { left:50%; margin-left:-80px; top:22px; width:160px; height:48px; border-radius:24px; background:#000; z-index:5; }
+.k-clock { left:46px; top:30px; font-size:28px; font-weight:600; z-index:5; }
+.k-power { right:46px; top:34px; width:54px; height:26px; border-radius:8px; border:2px solid currentColor; opacity:.85; z-index:5; }
+.k-power::after { content:''; position:absolute; left:3px; top:3px; width:36px; height:16px; border-radius:4px; background:currentColor; }
+/* Glass catching the light, last child of .k-screen. */
+.k-glare { inset:0; z-index:6; pointer-events:none; background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 24%,rgba(255,255,255,0) 38%); }
+
+/* Laptop, 940 wide: .k-lid holds .k-display; .k-base sits under it. */
+.k-laptop { position:absolute; width:940px; height:610px; }
+.k-lid { position:absolute; left:44px; top:0; width:852px; height:560px; border-radius:30px 30px 6px 6px; background:#0b0b0d; padding:18px;
+  box-shadow:0 0 0 2px #4b4d52, 0 60px 110px rgba(0,0,0,.45); }
+.k-display { position:relative; width:100%; height:100%; border-radius:12px; overflow:hidden; background:#fff; }
+.k-display > * { position:absolute; box-sizing:border-box; }
+.k-base { position:absolute; left:0; top:561px; width:940px; height:30px; border-radius:4px 4px 28px 28px;
+  background:linear-gradient(#e4e6ea 0%,#b7bac1 40%,#6c6f76 100%); box-shadow:0 30px 50px rgba(0,0,0,.45); }
+.k-base::after { content:''; position:absolute; left:390px; top:0; width:160px; height:12px; border-radius:0 0 14px 14px; background:linear-gradient(#84878e,#c3c6cc); }
+
+/* App window. Give it left/top/width/height; .k-bar is its title bar. */
+.k-window, .k-panel { position:absolute; border-radius:34px; overflow:hidden; }
+.k-window > *, .k-panel > * { position:absolute; box-sizing:border-box; }
+.k-dark { color:#f5f5f7; background:linear-gradient(180deg,#1c1c1f,#111113 38%,#0e0e10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(255,255,255,.07), 0 60px 120px rgba(0,0,0,.6); }
+.k-light { color:#15161a; background:linear-gradient(180deg,#ffffff,#fcfcfb);
+  box-shadow:0 0 0 1px rgba(15,18,24,.06), 0 2px 6px rgba(15,18,24,.05), 0 44px 90px rgba(25,28,36,.16); }
+.k-bar { left:0; top:0; width:100%; height:76px; border-bottom:1px solid rgba(128,128,140,.18); text-align:center; font-size:27px; font-weight:500; line-height:76px; color:#8e8e96; }
+.k-lights { left:30px; top:28px; width:20px; height:20px; border-radius:10px; background:#ff5f57; box-shadow:32px 0 0 #febc2e, 64px 0 0 #28c840; }
+
+/* Messages. */
+.k-them, .k-me { max-width:76%; padding:22px 30px; border-radius:38px; font-size:34px; line-height:1.25; white-space:nowrap; }
+.k-them { left:28px; background:#e9e9eb; color:#111; border-bottom-left-radius:12px; }
+.k-me { right:28px; background:linear-gradient(#2f9bff,#0a7bfd); color:#fff; border-bottom-right-radius:12px; }

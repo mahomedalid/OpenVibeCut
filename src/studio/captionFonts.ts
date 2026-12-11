@@ -1,0 +1,27 @@
+// The free fonts the caption styles are drawn in, so previews in the app match the video.
+import '@fontsource/anton/latin-400.css';
+import '@fontsource/boogaloo/latin-400.css';
+import '@fontsource/caveat/latin-600.css';
+import '@fontsource/caveat/latin-700.css';
+import '@fontsource/caveat-brush/latin-400.css';
+import '@fontsource/damion/latin-400.css';
+import '@fontsource/gochi-hand/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/roboto-condensed/latin-500.css';
+import '@fontsource/roboto-condensed/latin-700.css';
+import '@fontsource/playfair-display/latin-500-italic.css';
+import '@fontsource/knewave/latin-400.css';
+import '@fontsource/mea-culpa/latin-400.css';
+import '@fontsource/montserrat/latin-300.css';
+import '@fontsource/montserrat/latin-800.css';
+import '@fontsource/montserrat/latin-900-italic.css';
+import '@fontsource/onest/latin-700.css';
+import '@fontsource/outfit/latin-300.css';
+import '@fontsource/outfit/latin-400.css';
+import '@fontsource/outfit/latin-600.css';
+import '@fontsource/outfit/latin-700.css';
+import '@fontsource/permanent-marker/latin-400.css';
+import '@fontsource/poppins/latin-800.css';
+import '@fontsource/poppins/latin-800-italic.css';
+import '@fontsource/shadows-into-light/latin-400.css';

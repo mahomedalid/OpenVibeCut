@@ -1,0 +1,137 @@
+import { Select } from './Select.tsx';
+import { useRef, useState } from 'react';
+import type { useStyles } from './CloneStyle.tsx';
+import { slugOf } from './format.ts';
+import { Icon } from './icons.tsx';
+import { isVideo, remakeVideo } from './Remake.tsx';
+import { StyleThumb } from './StyleShow.tsx';
+
+interface Props { taken: string[]; cloned: ReturnType<typeof useStyles>; style: string; onStyle(id: string): void; onStyles(): void; fail(message: string): void }
+
+/** Making a video belongs to the homepage server, so these never take an open project's address in front. */
+async function post<T = unknown>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, { method: 'POST', body: JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? response.statusText);
+  return data as T;
+}
+
+const FORMATS = [['9:16', 'Reels'], ['4:5', 'Feed'], ['1:1', 'Square'], ['16:9', 'YouTube']] as const;
+const TRY = ['Cut the dead air and caption it', 'Hook first, under 30 seconds', 'Show proof for every number'];
+interface Picked { file: File; url: string; video: boolean }
+
+/** One box takes the clips, the words and the style. Everything in it is optional: empty, it makes a blank video. */
+export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props) {
+  const [motion, setMotion] = useState(false);
+  const [productUrl, setProductUrl] = useState('');
+  const [film, setFilm] = useState('Clone a video');
+  const [duration, setDuration] = useState('30');
+  const [name, setName] = useState('');
+  const [ask, setAsk] = useState('');
+  const [files, setFiles] = useState<Picked[]>([]);
+  const [ratio, setRatio] = useState<string>('9:16');
+  const [busy, setBusy] = useState('');
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const askInput = useRef<HTMLTextAreaElement>(null);
+  const all = [...cloned.styles.filter((s) => s.status === 'ready'), ...cloned.presets];
+  const chosen = all.find((s) => s.id === style);
+  // A clone takes its length, shape and scenes from the video being copied.
+  const clone = motion && film === 'Clone a video';
+  const source = files.find((f) => f.video);
+  const short = clone ? !source : motion && !productUrl.trim() && !files.length && !ask.trim();
+  let n = 1;
+  while (taken.includes(`untitled-${n}`)) n++;
+
+  const add = (list: FileList | null) => {
+    const wanted = [...(list ?? [])].filter((f) => isVideo(f) || /^(image|audio)\//.test(f.type) || (motion && /\.(pdf|txt|md|csv|json|woff2?|otf|ttf)$/i.test(f.name)));
+    if (list?.length && !wanted.length) return fail(motion ? 'Add media, fonts, or product documents.' : 'Add video, image or audio files.');
+    setFiles((now) => [...now, ...wanted.map((file) => ({ file, url: URL.createObjectURL(file), video: isVideo(file) }))]);
+  };
+  const drop = (at: number) => setFiles((now) => now.filter((f, i) => { if (i === at) URL.revokeObjectURL(f.url); return i !== at; }));
+
+  async function go() {
+    if (busy || short) return;
+    if (motion && !clone && productUrl.trim()) {
+      const link = URL.parse(productUrl.trim());
+      if (!link || !['https:', 'http:'].includes(link.protocol) || link.username || link.password) {
+        fail('Enter a valid HTTP or HTTPS product link.');
+        return;
+      }
+    }
+    let made = '';
+    try {
+      setBusy('Creating');
+      made = clone
+        ? await remakeVideo(source!.file, ask, { platforms: [], closing: false }, (text) => setBusy(text), name.replace(/-+$/, ''))
+        : (await post<{ name: string }>('/api/projects', { action: 'blank', ratio, style: motion ? '' : chosen?.id ?? '', name: name.replace(/-+$/, '') })).name;
+      for (const [i, f] of files.filter((x) => !clone || x !== source).entries()) {
+        setBusy(`Adding file ${i + 1} of ${files.length}`);
+        const destination = motion && /\.(pdf|txt|md|csv|json|woff2?|otf|ttf)$/i.test(f.file.name) ? 'references' : 'assets';
+        const response = await fetch(`/p/${made}/api/upload?to=${destination}&name=${encodeURIComponent(f.file.name)}`, { method: 'POST', body: f.file });
+        if (!response.ok) throw new Error((await response.json()).error);
+      }
+      // With a clip there is something to edit now; with only words, they wait for the clips.
+      if (clone) { location.href = `/p/${made}/#agent`; return; }
+      if (motion) await post(`/p/${made}/api/motion`, { url: productUrl, format: film, duration, brief: ask });
+      else if (files.some((f) => f.video)) await post(`/p/${made}/api/edit`, { passes: [], brief: ask });
+      else if (ask.trim()) await post(`/p/${made}/api/ask`, { message: ask, at: 0 });
+      location.href = `/p/${made}/`;
+    } catch (error) { setBusy(''); fail(`${(error as Error).message}${made ? `. The video was made as ${made}: open it below.` : ''}`); }
+  }
+
+  return (
+    <section className="start">
+      <header className="start__head"><div><h1>Create a video</h1><p>Add footage or start with an idea. Your agent can take it from there.</p></div>
+      <div className="create-mode" role="group" aria-label="Production workflow">
+        <button type="button" aria-pressed={!motion} disabled={!!busy} onClick={() => setMotion(false)}><Icon name="cut" />Edit footage</button>
+        <button type="button" aria-pressed={motion} disabled={!!busy} onClick={() => setMotion(true)}><Icon name="sparkles" />Motion graphics</button>
+      </div></header>
+      <form className={`composer${over ? ' over' : ''}`} onSubmit={(e) => { e.preventDefault(); void go(); }}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+        <div className="composer__main">
+        <label className="composer__label" htmlFor="video-name">Video name</label>
+        <input id="video-name" className="video-name" aria-label="Video name" placeholder={`untitled-${n}`} maxLength={40} autoComplete="off" spellCheck={false} value={name} onChange={(e) => setName(slugOf(e.target.value))} />
+        {motion && <div className="motion-intake">
+          <p>{clone ? 'Your agent rebuilds every scene of the video you add, frame by frame. It asks you first, and puts a mockup only where the video needs a picture you have not given.' : 'Your connected agent researches the product, writes the script, and builds an editable first cut.'}</p>
+          {!clone && <><label htmlFor="product-url">Product link <small>Optional with assets or a brief</small></label>
+          <input id="product-url" type="url" maxLength={2048} value={productUrl} onChange={(event) => setProductUrl(event.target.value)} placeholder="https://your-product.com" /></>}
+          <div className="motion-intake__options">
+            <Select id="motion-type" label="Video type" value={film} onChange={setFilm} options={['Clone a video', 'Launch film', 'Ad', 'Explainer', 'Custom'].map((value) => ({ value, label: value }))} />
+            {!clone && <Select id="motion-duration" label="Duration" value={duration} onChange={setDuration} options={['15', '30', '45', '60'].map((value) => ({ value, label: `${value} seconds` }))} />}
+          </div>
+        </div>}
+        <label className="composer__label composer__brief-label" htmlFor="video-ask">{clone ? 'What should the clone be about?' : 'What should your agent make?'}</label>
+        <textarea ref={askInput} id="video-ask" aria-label="Tell your agent" rows={2} maxLength={4000} placeholder={clone ? "Your product, brand and the words to use. Optional." : motion ? "Audience, key feature, tone, or call to action…" : "Describe the edit, pacing, captions or story you want…"} value={ask} onChange={(e) => setAsk(e.target.value)} />
+        <div className="home-starters" role="group" aria-label="Brief suggestions">
+          {(motion ? ["Show the product in action", "Lead with the customer problem", "End with a clear call to action"] : TRY).map((prompt) => <button type="button" key={prompt} onClick={() => { setAsk((current) => current.split('\n').includes(prompt) ? current : [current.trimEnd(), prompt].filter(Boolean).join('\n')); askInput.current?.focus(); }}>{prompt}</button>)}
+        </div>
+        <div className="foot">
+          {!motion && <Select compact id="pick-style" label="Style" value={chosen?.id ?? ''} onChange={onStyle}
+            options={[{ value: '', label: 'No style', note: 'Your words decide the edit' }, ...all.map((s) => ({ value: s.id, label: s.name, note: s.about ?? s.recipe?.summary, preview: <StyleThumb style={s} /> }))]} />}
+          {!clone && <Select compact id="pick-format" label="Format" value={ratio} onChange={setRatio}
+            options={FORMATS.map(([value, note]) => ({ value, label: value, shape: value, note }))} />}
+          {!motion && <button type="button" className="link" onClick={onStyles}>Browse styles</button>}
+          <button type="submit" className="go" id="create-video" disabled={!!busy || short}>{busy ? `${busy}…` : clone ? 'Start clone' : motion ? 'Start production' : 'Create video'}</button>
+        </div>
+        </div>
+        <div className="composer__files">
+        <input ref={input} type="file" multiple hidden accept={motion ? "video/*,image/*,audio/*,.pdf,.txt,.md,.csv,.json,.woff,.woff2,.otf,.ttf" : "video/*,image/*,audio/*"} onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+        {files.length ? <ul className="picked">
+          {files.map((f, i) => <li key={f.url}>
+            <div>{f.video ? <video src={`${f.url}#t=1`} muted preload="metadata" /> : f.file.type.startsWith('image/') ? <img src={f.url} alt="" /> : <Icon name="music" />}</div>
+            <span title={f.file.name}>{f.file.name}</span>
+            <button type="button" aria-label={`Take out ${f.file.name}`} onClick={() => drop(i)}><Icon name="close" /></button>
+          </li>)}
+          <li><button type="button" className="more" aria-label="Add more files" onClick={() => input.current!.click()}><Icon name="plus" /></button></li>
+        </ul> : <button type="button" className="drop-clips" onClick={() => input.current!.click()}>
+          <span className="drop-clips__icon"><Icon name="plus" /></span>
+          <span className="drop-clips__copy"><b>{clone ? "Add the video to clone" : motion ? "Add product assets" : "Add footage or audio"}</b><small>{clone ? "Plus your logo or screenshots if you have them." : motion ? "Screenshots, logos, recordings, or a product brief." : "Video, screenshots and music. You can add them later too."}</small></span>
+          <Icon name="next" />
+        </button>}
+        </div>
+      </form>
+    </section>
+  );
+}
