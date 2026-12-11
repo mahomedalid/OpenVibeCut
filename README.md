@@ -94,4 +94,4 @@ Folders and how the parts fit: [docs/internals.md](docs/internals.md) and [docs/
 
 ## License
 
-Free to use, including for paid client and commercial video work, under the [OpenVibeCut License](LICENSE). You may not redistribute, sell, host as a service for others, or build a product on this code, and the sponsor spots must stay. The name "OpenVibeCut" and its logo may not be used for other products; see [CONTRIBUTING.md](CONTRIBUTING.md).
+OpenVibeCut is open source under the [GNU AGPL-3.0](LICENSE). Use it for anything, including paid client work, and keep everything you make with it. If you distribute a modified version, or run one as a service for others, you must publish your source under the same licence. The name "OpenVibeCut" and its logo are not covered by the licence; see [CONTRIBUTING.md](CONTRIBUTING.md).

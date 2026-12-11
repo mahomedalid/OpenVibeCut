@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(src/server/sponsors.ts)",
+      "Edit(src/studio/Sponsors.tsx)",
+      "Edit(test/sponsors.test.ts)",
+      "Edit(test/sponsors-guard.test.ts)",
+      "Edit(AGENTS.md)",
+      "Edit(CLAUDE.md)",
+      "Edit(.github/CODEOWNERS)",
+      "Edit(.claude/settings.json)"
+    ]
+  }
+}

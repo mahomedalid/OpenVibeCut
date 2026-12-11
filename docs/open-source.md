@@ -4,9 +4,7 @@
 
 ## Licence
 
-The code is under the [OpenVibeCut License](../LICENSE). Anyone may use it for any purpose, including paid client work, and keep everything they make with it. Nobody may redistribute it, sell it, host it as a service for others, or build a product on it, and the sponsor spots must stay. The name "OpenVibeCut" and the logo are not covered; see [CONTRIBUTING.md](../CONTRIBUTING.md).
-
-This is a source-available licence, not an OSI open-source one.
+The code is under the [GNU AGPL-3.0](../LICENSE), an open-source licence. Anyone may use it for any purpose, including paid client work, and keep everything they make with it. Anyone who distributes a modified version, or runs one as a service for others, must publish their source under the same licence. The name "OpenVibeCut" and the logo are not covered; see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## What is free
 

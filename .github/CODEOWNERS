@@ -1,0 +1,18 @@
+# Sponsors keep OpenVibeCut free. Changes to these files need a maintainer's review.
+/AGENTS.md                      @manoswe
+/CLAUDE.md                      @manoswe
+/LICENSE                        @manoswe
+/CONTRIBUTING.md                @manoswe
+/.github/                       @manoswe
+/.claude/                       @manoswe
+/src/server/sponsors.ts         @manoswe
+/src/studio/Sponsors.tsx        @manoswe
+/src/studio/App.tsx             @manoswe
+/src/studio/Home.tsx            @manoswe
+/src/studio/studio.css          @manoswe
+/src/studio/pages.css           @manoswe
+/src/server/hub.ts              @manoswe
+/src/server/studio.ts           @manoswe
+/src/cli.ts                     @manoswe
+/test/sponsors.test.ts          @manoswe
+/test/sponsors-guard.test.ts    @manoswe

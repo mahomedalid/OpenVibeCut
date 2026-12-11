@@ -16,4 +16,4 @@
 - [ ] No new dependency, or it was approved in the issue
 - [ ] No third-party footage, fonts, sounds or brands, and every asset has a licence noted
 - [ ] The sponsor spots are untouched, or moved with the screen they sit on
-- [ ] My commits are signed off (`git commit -s`) and I agree my contribution is under the project licence
+- [ ] My commits are signed off (`git commit -s`) and I agree my contribution is under the AGPL-3.0 and that the maintainers may also license it under other terms
