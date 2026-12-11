@@ -15,7 +15,7 @@ curl -fsSL https://openvibecut.com/install.sh | bash
 This installs the editor and adds the agent command. To work on the code instead:
 
 ```bash
-git clone <repository-url> openvibecut
+git clone https://github.com/manoswe/OpenVibeCut.git openvibecut
 cd openvibecut
 npm install && npm run build
 npm run home

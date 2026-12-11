@@ -15,7 +15,7 @@ export async function runMcp(directory: string) {
   const app = await startServer(directory);
   const chrome = headless(app.url);
   const { store } = app;
-  const server = new McpServer({ name: 'openvibecut', version: '1.1.0' });
+  const server = new McpServer({ name: 'openvibecut', version: '1.1.1' });
 
   const tool = <S extends z.ZodRawShape>(name: string, description: string, shape: S, run: (args: z.infer<z.ZodObject<S>>) => Promise<Content[]>) =>
     server.registerTool(name, { description, inputSchema: shape as z.ZodRawShape }, async (args: any) => {

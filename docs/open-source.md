@@ -1,6 +1,12 @@
 # Open source and sponsors
 
-> Draft. The licence is not chosen and nothing is published yet.
+> Draft. Nothing is published yet.
+
+## Licence
+
+The code is under the [OpenVibeCut License](../LICENSE). Anyone may use it for any purpose, including paid client work, and keep everything they make with it. Nobody may redistribute it, sell it, host it as a service for others, or build a product on it, and the sponsor spots must stay. The name "OpenVibeCut" and the logo are not covered; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+This is a source-available licence, not an OSI open-source one.
 
 ## What is free
 
