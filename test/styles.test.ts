@@ -99,7 +99,10 @@ test('Instagram takes a profile or reel links', () => {
   assert.equal(links('https://www.instagram.com/some.one/').length, 1);
   assert.throws(() => links('https://instagram.com/a https://instagram.com/reel/b'), /one profile link/);
   assert.throws(() => links('https://instagram.com/explore/tags/x'), /profile link or reel/);
-  assert.throws(() => links(Array(11).fill('https://instagram.com/reel/a').join(' ')), /up to 10/);
+  assert.throws(() => links(Array.from({ length: 11 }, (_, i) => `https://instagram.com/reel/a${i}`).join(' ')), /up to 10/);
+  // Links pasted with no space between them, with commas, or without https:// all come apart.
+  assert.deepEqual(links('https://www.instagram.com/reel/AAA/https://www.instagram.com/reel/BBB/,instagram.com/reel/CCC/'), ['https://www.instagram.com/reel/AAA/', 'https://www.instagram.com/reel/BBB/', 'https://instagram.com/reel/CCC/']);
+  assert.equal(links('https://instagram.com/reel/A/ https://instagram.com/reel/A/').length, 1);
 });
 
 test('a profile gives its latest reels, and the temporary sign-in file is removed after use', async () => {

@@ -369,7 +369,7 @@ export async function startHub(directory: string, port = 4500) {
         // Learning a style is the agent's work, so there has to be one before a clone starts.
         if (!['listening', 'working', 'quiet'].includes((await agentState(home)).state)) return json(res, 409, { error: 'connect your agent first: it is the one that watches the videos' });
         const source = styles.links(String(data.link ?? '')).join('\n');
-        return json(res, 200, { style: await styles.create(home, String(data.name ?? ''), source) });
+        return json(res, 200, { style: await styles.create(home, String(data.name ?? ''), source, data.kind === 'motion' ? 'motion' : 'ugc') });
       }
       // Measuring takes minutes, so it carries on after this answer and the page follows it.
       if (data.action === 'build') { await styles.read(String(data.id)); void styles.build(home, String(data.id)); return json(res, 200, {}); }

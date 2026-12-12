@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { post, type Model } from './api.ts';
 import { useStyles } from './CloneStyle.tsx';
 import { Icon, type IconName } from './icons.tsx';
-import { facts, NAMES, StyleThumb } from './StyleShow.tsx';
+import { facts, namesFor, StyleThumb } from './StyleShow.tsx';
 
 const ICONS: IconName[] = ['text', 'cut', 'camera', 'sparkles', 'music'];
 
@@ -34,7 +34,7 @@ export function StyleTab({ model, onChanged }: { model: Model; onChanged(): void
           </button>)}
           <a href="/#styles" target="_blank" rel="noreferrer">Clone a new one</a>
         </div> : current && <dl>
-          {facts(current).map((line, i) => <div key={NAMES[i]}><Icon name={ICONS[i]} /><dt>{NAMES[i]}</dt><dd title={line}>{line}</dd></div>)}
+          {facts(current).map((line, i) => <div key={namesFor(current)[i]}><Icon name={ICONS[i]} /><dt>{namesFor(current)[i]}</dt><dd title={line}>{line}</dd></div>)}
         </dl>}
       </div>
     </>

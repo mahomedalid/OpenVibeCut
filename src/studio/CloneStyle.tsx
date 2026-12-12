@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Style } from '../server/styles.ts';
 import { post } from './api.ts';
 import { Icon } from './icons.tsx';
+import { describeLink, splitLinks } from '../core/links.ts';
 import { isVideo } from './Remake.tsx';
 import { StyleStage, StyleThumb } from './StyleShow.tsx';
 import { AgentLink, online, StudyView, usePoll, type Agent } from './StudyView.tsx';
@@ -44,6 +45,7 @@ export function Styles({ cloned, chosen, fail, onUse }: { cloned: ReturnType<typ
   const [sure, setSure] = useState(false);
   const [from, setFrom] = useState<From>('instagram');
   const [name, setName] = useState('');
+  const [kind, setKind] = useState<'ugc' | 'motion'>('ugc');
   const [link, setLink] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState('');
@@ -63,13 +65,14 @@ export function Styles({ cloned, chosen, fail, onUse }: { cloned: ReturnType<typ
     setFiles(videos); setFrom('files'); setOpen(true);
   };
   const called = name.trim() || (from === 'files' ? '' : handle(link));
-  const ready = connected && !!called && (from === 'files' ? files.length > 0 : !!link.trim());
+  const pasted = from === 'files' ? [] : splitLinks(link).map(describeLink);
+  const ready = connected && !!called && (from === 'files' ? files.length > 0 : pasted.some((l) => l.ok));
 
   async function go() {
     let id = '';
     try {
       setSending('Starting');
-      ({ style: { id } } = await post<{ style: Style }>('/api/styles', { action: 'create', name: called, link: from === 'files' ? '' : link }));
+      ({ style: { id } } = await post<{ style: Style }>('/api/styles', { action: 'create', name: called, kind, link: from === 'files' ? '' : link }));
       if (from === 'files') for (const [i, file] of files.entries()) {
         setSending(`Copying video ${i + 1} of ${files.length}`);
         const response = await fetch(`/api/styles/upload?id=${id}&n=${i + 1}&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
@@ -85,7 +88,11 @@ export function Styles({ cloned, chosen, fail, onUse }: { cloned: ReturnType<typ
 
   const everything = [...cloned.styles, ...cloned.presets];
   const current = everything.find((s) => s.id === viewing) ?? everything[0];
-  const pick = (id: string) => { setViewing(id); setOpen(false); setSure(false); };
+  const [tab, setTab] = useState<'ugc' | 'motion' | ''>('');
+  const shelf = tab || (current?.kind === 'motion' ? 'motion' : 'ugc');
+  const setShelf = (k: 'ugc' | 'motion') => { setTab(k); const first = everything.find((x) => (x.kind === 'motion' ? 'motion' : 'ugc') === k); if (first) { setViewing(first.id); setOpen(false); setSure(false); } };
+  const shelfStyles = everything.filter((x) => (x.kind === 'motion' ? 'motion' : 'ugc') === shelf);
+  const pick = (id: string) => { setViewing(id); setTab(''); setOpen(false); setSure(false); };
   const entry = (s: Style) => <Entry key={s.id} style={s} on={!open && current?.id === s.id} onPick={() => pick(s.id)} />;
   const remove = (id: string) => (sure ? void post('/api/styles', { action: 'remove', id }).then(() => { pick(''); return load(); }, (e) => fail(e.message)) : setSure(true));
   return (
@@ -96,13 +103,20 @@ export function Styles({ cloned, chosen, fail, onUse }: { cloned: ReturnType<typ
       </header>
       <div className="split">
         <aside className="style-shelf" aria-label="Your styles">
-          <h3>Yours</h3>
-          {cloned.styles.length ? cloned.styles.map(entry) : <p>None yet. Clone a creator you like, or your own best videos.</p>}
-          {cloned.presets.length > 0 && <><h3>Built in</h3>{cloned.presets.map(entry)}</>}
+          <div className="kind-tabs" role="tablist" aria-label="Kind of style">
+            {(['ugc', 'motion'] as const).map((k) => <button type="button" role="tab" key={k} aria-selected={shelf === k} className={shelf === k ? 'on' : ''} onClick={() => setShelf(k)}>{k === 'motion' ? 'Motion' : 'UGC'}<small>{everything.filter((x) => (x.kind === 'motion' ? 'motion' : 'ugc') === k).length}</small></button>)}
+          </div>
+          {shelfStyles.map(entry)}
+          {!shelfStyles.length && <p>{shelf === 'motion' ? 'No motion styles yet.' : 'No footage styles yet.'}</p>}
         </aside>
         <div className="showing">
       {open && <form className="clone" onSubmit={(e) => { e.preventDefault(); if (ready && !sending) void go(); }}>
         <h2>Clone a creator, or yourself</h2>
+        <ol className="how" aria-label="How cloning works">
+          <li><b>1</b><span>Add videos<small>Links or files</small></span></li>
+          <li><b>2</b><span>We measure<small>Cuts, pace, camera</small></span></li>
+          <li><b>3</b><span>Your agent studies<small>Writes the rules</small></span></li>
+        </ol>
         {agent && <AgentLink agent={agent} note="Connect one first: it is the one that watches the videos and learns the style." />}
         <fieldset disabled={!connected}>
         <div className="from-tabs" role="tablist" aria-label="Where from">
@@ -114,9 +128,21 @@ export function Styles({ cloned, chosen, fail, onUse }: { cloned: ReturnType<typ
             <small>{files.length ? files.map((f) => f.name).join(', ').slice(0, 140) : 'Their saved videos, or your own best edits. 3 or more reads better.'}</small>
           </button>
           <input ref={input} type="file" accept="video/*" multiple hidden onChange={(e) => add(e.target.files)} />
-        </> : <label>{from === 'instagram' ? 'Profile link, or up to 10 reel links' : 'Channel link, or video links'}
-          <textarea id="style-link" rows={from === 'instagram' ? 2 : 1} placeholder={from === 'instagram' ? 'https://www.instagram.com/creator' : 'https://www.youtube.com/@creator'} value={link} onChange={(e) => setLink(e.target.value)} />
-        </label>}
+        </> : <div className="links-field">
+          <label>{from === 'instagram' ? 'Profile link, or up to 10 reel links' : 'Channel link, or video links'}
+            <textarea id="style-link" rows={from === 'instagram' ? 3 : 2} placeholder={from === 'instagram' ? 'https://www.instagram.com/creator' : 'https://www.youtube.com/@creator'} value={link}
+              onChange={(e) => setLink(e.target.value)}
+              onPaste={(e) => { const text = e.clipboardData.getData('text'); if (!text) return; e.preventDefault(); setLink(splitLinks(`${link}\n${text}`).join('\n')); }}
+              onBlur={() => setLink(splitLinks(link).join('\n'))} />
+          </label>
+          {pasted.length > 0 ? <ul className="chips" aria-label="Links found">
+            {pasted.map((l, i) => <li key={l.link} className={l.ok && i < 10 ? 'ok' : 'bad'} title={l.ok ? (i < 10 ? l.link : 'Only the first 10 are used') : l.reason}><b>{l.site || '?'}</b><span>{l.label}</span></li>)}
+          </ul> : <p className="note">Paste them any way you like: one per line, with spaces or commas, or all run together.</p>}
+          {pasted.length > 0 && <p className="note">{pasted.length} link{pasted.length === 1 ? '' : 's'} found{pasted.length > 10 ? `. Only the first 10 are used.` : pasted.some((l) => !l.ok) ? '. The red ones cannot be used.' : '.'}</p>}
+        </div>}
+        <div className="from-tabs" role="tablist" aria-label="Kind of video">
+          {([['ugc', 'UGC and footage'], ['motion', 'Motion graphics']] as const).map(([id, text]) => <button type="button" role="tab" key={id} aria-selected={kind === id} className={kind === id ? 'on' : ''} onClick={() => setKind(id)}>{text}</button>)}
+        </div>
         <label>Name<input type="text" id="style-name" maxLength={40} placeholder={(from !== 'files' && handle(link)) || 'e.g. Fast explainer'} value={name} onChange={(e) => setName(e.target.value)} /></label>
         {from !== 'files' && !cloned.downloader && <p className="note">Links need a downloader: yt-dlp, one file of about 35 MB from its GitHub releases. Video files work without it. <button type="button" className="ghost" disabled={fetching} onClick={() => { setFetching(true); post('/api/styles', { action: 'get-downloader' }).then(() => load(), (e) => fail(e.message)).finally(() => setFetching(false)); }}>{fetching ? 'Downloading…' : 'Get downloader'}</button></p>}
         {from === 'instagram' && <p className="note">A profile link opens a separate Chrome window where you sign in once; the sign-in stays on this computer. Instagram’s terms limit automated access, so consider a spare account.

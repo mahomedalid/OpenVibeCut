@@ -421,3 +421,59 @@ ul.socials label { display: flex; align-items: center; gap: 10px; font-size: 13p
 .context-suggestions button:not(:disabled):hover { background: var(--high); color: var(--text); }
 .context-suggestions button[aria-pressed=true] { background: var(--accent-bg); color: var(--accent); }
 .motion-edit-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+/* Cloning: how it works, and the process while it runs. */
+.clone .how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; padding: 0; list-style: none; max-width: 640px; }
+.clone .how li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--ground); }
+.clone .how b { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-size: 12px; }
+.clone .how span { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; min-width: 0; } .clone .how small { color: var(--faint); font-size: 11px; font-weight: 400; }
+.study .process { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: var(--raised); }
+.study .process__bar { height: 4px; border-radius: 999px; background: var(--high); overflow: hidden; } .study .process__bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .6s cubic-bezier(.16, 1, .3, 1); }
+.study .process.failed .process__bar i { background: var(--negative); }
+.study .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.study .steps li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.study .steps .node { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--high); color: var(--faint); }
+.study .steps .node svg { width: 16px; height: 16px; }
+.study .steps li div { display: flex; flex-direction: column; min-width: 0; padding-top: 2px; } .study .steps b { font-size: 13px; color: var(--muted); } .study .steps small { color: var(--faint); font-size: 12px; }
+.study .steps li.done .node { background: var(--accent); color: var(--on-fill); } .study .steps li.done b { color: var(--text); }
+.study .steps li.now .node { background: var(--accent-bg); color: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: ring 1.6s ease-out infinite; } .study .steps li.now b { color: var(--text); }
+.study .steps li.bad .node { background: var(--negative); color: #fff; }
+.study .now-says { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--muted); font-size: 13px; } .study .now-says span { color: var(--faint); }
+.study .now-says i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: ring 1.6s ease-out infinite; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.study .reel figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .study .reel figcaption b { color: var(--text); font-weight: 600; } .study .reel figcaption em { font-style: normal; }
+.study .activity { padding: 16px; border-radius: 16px; background: var(--raised); } .study .activity h3 { margin: 0 0 10px; font-size: 13px; }
+.study .activity ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.study .activity li { display: flex; gap: 12px; } .study .activity li span { flex: none; width: 70px; color: var(--faint); font-size: 12px; } .study .activity li:first-child { color: var(--text); }
+@media (max-width: 760px) { .study .steps, .clone .how { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .study .steps li.now .node, .study .now-says i { animation: none; } }
+.clone .how { margin: 12px 0 14px; } .clone .send-row { margin-top: 10px; }
+
+/* Processing: percent, time, and a place for every video. */
+.study .process__head { display: flex; align-items: center; gap: 16px; }
+.study .process__pct { font-size: 44px; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .study .process__pct small { font-size: 18px; color: var(--faint); margin-left: 2px; }
+.study .process__head div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .study .process__head strong { font-size: 15px; font-weight: 600; } .study .process__head span { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.study .process.finished .process__bar i { background: var(--positive, var(--accent)); }
+.study .slots { display: grid; grid-template-columns: repeat(auto-fill, 124px); gap: 12px; }
+.study .slot { margin: 0; min-width: 0; }
+.study .slot__frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 12px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--control); }
+.study .slot__frame button { display: block; width: 100%; height: 100%; padding: 0; } .study .slot__frame img, .study .slot__frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.study .slot.is-queued img, .study .slot.is-waiting img { opacity: .45; filter: grayscale(1); } .study .slot.is-measured img { opacity: .9; }
+.study .slot__ghost { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--text) 8%, transparent) 50%, transparent 80%) var(--raised); background-size: 220% 100%; animation: shimmer 1.6s linear infinite; }
+.study .slot.is-waiting:not(:has(.slot__ghost)) .slot__ghost { animation: none; }
+.study .slot__n { position: absolute; left: 6px; top: 6px; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font-size: 11px; font-weight: 600; }
+.study .slot__scan { position: absolute; left: 0; right: 0; height: 36%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 45%, transparent), transparent); animation: scan 1.8s ease-in-out infinite; }
+.study .slot.is-measuring .slot__frame, .study .slot.is-studying .slot__frame { box-shadow: inset 0 0 0 2px var(--accent); }
+.study .slot__tick { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-fill); } .study .slot__tick svg { width: 14px; height: 14px; }
+.study .slot figcaption { display: flex; flex-direction: column; gap: 1px; padding: 6px 2px 0; font-size: 12px; } .study .slot figcaption b { font-weight: 600; } .study .slot figcaption span { color: var(--faint); }
+.study .slot.is-waiting figcaption b, .study .slot.is-queued figcaption b { color: var(--faint); font-weight: 500; }
+@keyframes shimmer { to { background-position: -220% 0; } }
+@keyframes scan { 0% { top: -36%; } 100% { top: 100%; } }
+@media (prefers-reduced-motion: reduce) { .study .slot__ghost, .study .slot__scan { animation: none; } }
+
+.clone .links-field { display: flex; flex-direction: column; gap: 8px; }
+.clone .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.clone .chips li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--ground); font-size: 12px; }
+.clone .chips b { padding: 2px 8px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); font-weight: 600; text-transform: capitalize; } .clone .chips span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.clone .chips li.bad { box-shadow: inset 0 0 0 1px var(--negative); } .clone .chips li.bad b { background: var(--negative); color: #fff; }
+.study .steps small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

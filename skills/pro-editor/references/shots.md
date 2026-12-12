@@ -36,7 +36,7 @@
 | Static | Let the content act | no transform |
 | Slow push in | Growing importance | scale 1 → 1.08 across the shot, ease in-out |
 | Pull out | Reveal, release | scale 1.12 → 1 |
-| Punch in | Emphasis on a word | instant jump to 1.2 to 1.35 on the cut |
+| Punch in | Emphasis on a word | a 3 to 4 frame ease to 1.15 to 1.3 on the cut, about the face, with a touch of zoom blur |
 | Pan / tilt | Follow, connect two things | translate a scaled frame (scale ≥ 1.15) |
 | Handheld | Presence, authenticity | 2 to 6 px seeded drift, never Math.random |
 | Whip | Energy between places | 4 to 6 frames of fast translate with blur, cut at the peak |
@@ -55,7 +55,7 @@ In this studio the camera lives on the `*-cam` wrapper of each shot, so footage 
 | `static` | The default. Most shots |
 | `push` | Slowly building toward a point |
 | `pull` | Opening out after a reveal |
-| `punch` | Hiding a jump cut: a closer framing from the first frame |
+| `punch` | Hiding a jump cut: eases to a closer framing in about 0.14 s, about the face, with a short zoom blur on arrival |
 | `zoom` | Gliding in on a punchline or key word |
 | `zoomout` | Gliding back out to the room after it |
 | `whip` | Joining your face to a full screen graphic or back: slides in with blur |
@@ -63,3 +63,13 @@ In this studio the camera lives on the `*-cam` wrapper of each shot, so footage 
 | `pan`, `handheld` | Life in a still shot |
 
 Never the same move on neighbouring shots, and leave most shots still so the moves mean something.
+
+## Making a zoom look right (a zoom that looks odd is nearly always one of these)
+
+- **A jump with nothing to hide it.** A scale change on the same take with no cut and no ramp reads as a crop. Put the framing change on a cut (jump cut), or glide it with `zoom`; never snap the scale mid-shot.
+- **Wrong anchor.** Zoom about the face (about 50% across, 35% down), not the centre of the frame, or the head slides and loses headroom. The studio's `punch`, `snap`, `push`, `pull` and `zoom` already do this.
+- **Too much, too soft.** Stay at 1.15 to 1.3 for punches and under 1.5 for any zoom on 1080p footage; a closer framing turns soft.
+- **Alternate, do not repeat.** Wide, close, wide. Two cuts in a row at the same close framing look like a mistake; a third change in framing within 1.5 s looks nervous.
+- **Match the cut to the idea.** On a new idea use a transition (`tr-zoom-in` going deeper, `tr-whip` for energy, `tr-flash` for a hit moment). On the same idea use a plain jump cut with a punch. Never both on one cut.
+- **Speak of it in the sound.** A short whoosh or soft hit on a punch or transition makes it feel intended; a silent jump feels like an error.
+

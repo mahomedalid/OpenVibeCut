@@ -577,7 +577,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
       }
       if (path === '/api/motion') {
         if (!hosted) throw new Error('Open this project from the homepage to send it to your agent.');
-        await queueMotion(dirname(root), basename(root), data, (await library()).length > 0 || (await references(root)).length > 0);
+        await queueMotion(dirname(root), basename(root), data, (await library()).length > 0 || (await references(root)).length > 0, await projectStyle(root));
         emit({ type: 'inbox' });
         return json(res, 200, {});
       }

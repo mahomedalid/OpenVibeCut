@@ -114,6 +114,10 @@
 .styles-page .split { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 6px; flex: 1; align-items: stretch; }
 .style-shelf { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 16px; background: var(--surface); }
 .style-shelf h3 { margin: 8px 6px 4px; color: var(--faint); font-size: 12px; font-weight: 500; }
+.style-shelf .kind-tabs { display: flex; gap: 4px; padding: 3px; margin: 2px 0 6px; border-radius: 10px; background: var(--ground); }
+.style-shelf .kind-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.style-shelf .kind-tabs button.on { background: var(--raised); color: var(--text); } .style-shelf .kind-tabs small { color: var(--faint); font-size: 11px; }
+.stage .kind-badge { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 999px; background: var(--ground); color: var(--muted); font-size: 12px; }
 .style-shelf > p { margin: 0; padding: 14px; border: 1.5px dashed var(--control); border-radius: 12px; color: var(--faint); font-size: 12px; }
 .style-shelf .entry { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px; border-radius: 12px; text-align: left; }
 .style-shelf .entry:hover { background: var(--raised); } .style-shelf .entry[aria-pressed=true] { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px var(--fill); }
@@ -132,9 +136,10 @@
 .stage .sheet > p { margin: 8px 0 16px; max-width: 46ch; color: var(--muted); }
 .stage .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .stage .acts .white-pill { border-radius: 10px; background: var(--fill); color: var(--on-fill); }
-.stage dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.stage dl > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); justify-content: normal; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--ground); }
-.stage dt { color: var(--faint); } .stage dd { margin: 0; text-align: left; }
+.stage dl { display: flex; flex-direction: column; margin: 0; border-top: 1px solid var(--control); }
+.stage dl > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); justify-content: normal; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--control); font-size: 14px; }
+.stage dt { color: var(--faint); font-size: 13px; } .stage dd { margin: 0; text-align: left; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.stage dd:has(.specimen) { display: block; } .stage dd .specimen { height: 48px; margin-bottom: 6px; }
 .stage dd .specimen { display: block; margin-bottom: 8px; width: max-content; border-radius: 8px; }
 .stage .rules { margin-top: 8px; padding: 11px 14px; border-radius: 12px; background: var(--ground); }
 .stage .rules summary { cursor: pointer; color: var(--muted); } .stage .rules h3 { margin: 12px 0 4px; font-size: 13px; } .stage .rules ul { margin: 0; padding-left: 18px; color: var(--muted); }

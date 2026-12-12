@@ -83,6 +83,7 @@ window.FX = (() => {
     window.__timelines[id] = tl;
   }
   /** Shot lists: each clip's data-move drives its slot and footage, read live so trimming keeps working. */
+  // camera-v2: punch eases in over 0.14 s about the face, with a short zoom blur on arrival.
   function shots(id, duration) {
     const root = document.getElementById(id + '-q');
     const draw = (t) => {
@@ -97,18 +98,21 @@ window.FX = (() => {
         const g = clamp(local / 0.35), glide = g < 0.5 ? 4 * g ** 3 : 1 - (2 - 2 * g) ** 3 / 2, creep = 1 + 0.012 * Math.max(0, local - 0.35);
         const arrive = 1 - out(clamp(local / 0.28));
         const camera = move === 'zoom' ? `scale(${(1 + (to - 1) * glide) * creep})` : move === 'zoomout' ? `scale(${(to - (to - 1) * glide) * creep})` : move === 'whip' ? `translateX(${arrive * 22}%) scale(${1 + 0.5 * arrive})` : move === 'shake' ? `scale(${1.04 + 0.06 * hit}) translate(${Math.sin(local * 91) * 22 * hit}px, ${Math.sin(local * 73 + 2) * 16 * hit}px)`
-          : move === 'push' ? `scale(${1 + 0.08 * p})` : move === 'pull' ? `scale(${1.12 - 0.12 * p})` : move === 'punch' ? `scale(${near ? near * (1 + 0.012 * local) : 1.18})` : move === 'snap' ? `scale(${local < 1 ? 1.28 - 0.25 * out(clamp(local)) : 1.03 - 0.03 * clamp((local - 1) / Math.max(0.5, length - 1))})`
+          : move === 'push' ? `scale(${1 + 0.08 * p})` : move === 'pull' ? `scale(${1.12 - 0.12 * p})` : move === 'punch' ? `scale(${(1 + ((near || 1.18) - 1) * out(clamp(local / 0.14))) * (1 + 0.012 * local)})` : move === 'snap' ? `scale(${local < 1 ? 1.28 - 0.25 * out(clamp(local)) : 1.03 - 0.03 * clamp((local - 1) / Math.max(0.5, length - 1))})`
           : move === 'pan' ? `scale(1.15) translateX(${(0.5 - p) * 6}%)` : move === 'handheld' ? `scale(1.05) translate(${Math.sin(local * 5.3) * 5}px, ${Math.sin(local * 3.7 + 1) * 4}px)` : 'none';
         const pictures = [...shot.querySelectorAll('[data-slot]'), ...[...root.querySelectorAll('[data-follows]')].filter((v) => v.dataset.follows === shot.id)];
         // Close framings zoom about the face, which sits high in a talking shot, not the middle of the frame.
-        const face = move === 'zoom' || move === 'zoomout' || (move === 'punch' && near);
+        const face = move === 'zoom' || move === 'zoomout' || move === 'punch' || move === 'snap' || move === 'push' || move === 'pull';
         for (const picture of pictures) {
           picture.style.transform = camera;
           // An origin the footage already has is kept.
           // The move sets the framing itself, so a punch-in left on the footage by the first cut does not add to it.
           if (face) { picture.style.transformOrigin = '50% 35%'; picture.style.scale = '1'; }
           // Only a blur set here is ever taken away again.
+          // A punch or snap arrives through a short zoom blur, so the jump in size reads as camera movement, not a crop.
+          const ease = move === 'punch' || move === 'snap' ? 1 - out(clamp(local / 0.16)) : 0;
           if (move === 'whip' && arrive > 0.001) { picture.style.filter = `blur(${arrive * 36}px)`; picture.dataset.whip = ''; }
+          else if (ease > 0.001) { picture.style.filter = `blur(${ease * 7}px)`; picture.dataset.whip = ''; }
           else if (picture.dataset.whip !== undefined) { picture.style.filter = ''; delete picture.dataset.whip; }
         }
         // Captions follow the recording itself, so trimming or moving a cut keeps them on the words.
