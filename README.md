@@ -92,6 +92,10 @@ npm run typecheck && npm test
 
 Folders and how the parts fit: [docs/internals.md](docs/internals.md) and [docs/how-it-works.md](docs/how-it-works.md).
 
+## Support
+
+OpenVibeCut is free. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/manojkumar20).
+
 ## License
 
 OpenVibeCut is open source under the [GNU AGPL-3.0](LICENSE). Use it for anything, including paid client work, and keep everything you make with it. If you distribute a modified version, or run one as a service for others, you must publish your source under the same licence. The name "OpenVibeCut" and its logo are not covered by the licence; see [CONTRIBUTING.md](CONTRIBUTING.md).

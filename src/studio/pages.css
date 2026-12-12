@@ -223,3 +223,6 @@ a.spot:hover { filter: brightness(1.08); }
 }
 @media (max-width: 1600px) { .settings__content:has(.settings__aside) { grid-template-columns: minmax(0, 1fr); } .settings__aside { position: static; } }
 .spot--premium { border-color: var(--fill); } .spot--premium b { color: var(--accent); }
+.rail a.item.coffee { height: 42px; margin: -4px 0 4px; border-radius: 12px; justify-content: center; gap: 8px; background: var(--accent-bg); color: var(--accent); font-weight: 600; text-decoration: none; }
+.rail a.item.coffee span { flex: none; } .rail a.item.coffee:hover { background: var(--accent); color: var(--on-accent, #fff); }
+.hub--folded .rail a.item.coffee span { display: none; }
