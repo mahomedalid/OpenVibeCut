@@ -6,7 +6,7 @@ Add your footage and say what you want. Your agent cuts, captions, frames and an
 
 [Website](https://openvibecut.com) · [Docs](https://openvibecut.com/docs) · [Command line](docs/commands.md)
 
-![The OpenVibeCut editor: media panel, preview, agent chat and a timeline with captions, graphics, video, camera, sound and music tracks](https://openvibecut.com/shots/editor.webp)
+![The OpenVibeCut editor: media panel, preview, agent chat and a timeline with captions, graphics, video, camera, sound and music tracks](https://media.openvibecut.com/demo/OpenVibeCut_Editor.png)
 
 ## What it does
 
