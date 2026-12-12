@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "dev": "node scripts/dev.mjs",
     "start": "node src/cli.ts home projects",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
