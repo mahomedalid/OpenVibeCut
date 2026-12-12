@@ -26,3 +26,7 @@ A style is a guide to how a video is edited (pace, camera, type, motion, sound).
 On the Styles page, add videos you want to learn from: files, or links from Instagram, YouTube or TikTok. Links need `yt-dlp`, which the app offers to download. Your agent studies them and saves the result as a style of your own.
 
 Platforms limit automated downloading in their terms; use it at your own risk. Learn the way a video is edited. Do not copy someone's footage, music, logos or words into yours.
+
+## Skills
+
+Skills are built in, so there is nothing to install. The **Skills** page on the home screen lists them with a line you can copy into a video’s chat. Editing and motion jobs read the pro editor and taste skills by themselves.

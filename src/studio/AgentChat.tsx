@@ -15,7 +15,7 @@ type Welcome = {
 
 type Live = { working: boolean };
 
-type Tone = 'wait' | 'busy' | 'done';
+type Tone = 'wait' | 'busy' | 'done' | 'stopped';
 type Item = { time: number } & (
   | { kind: 'you'; text: string; element?: string; tone: Tone }
   | { kind: 'agent'; who: string; name: string; model?: string; text: string; element?: string; done?: boolean }
@@ -33,13 +33,13 @@ function conversation(model: Model): Item[] {
     const done = model.notes.some((n) => n.time > r.time && /^done\b/i.test(n.message));
     items.push({
       time: r.time, kind: 'you', text: r.message, element: r.element,
-      tone: done ? 'done' : r.picked ? 'busy' : 'wait',
+      tone: done ? 'done' : r.time <= (model.stopped ?? 0) ? 'stopped' : r.picked ? 'busy' : 'wait',
     });
   }
   for (const t of model.crew.tasks.filter((t) => t.request)) {
     const doer = t.assignee ?? t.target;
     const name = doer ? nameOf(doer) : `any ${t.role}`;
-    const tone: Tone = t.status === 'done' ? 'done' : t.status === 'working' ? 'busy' : 'wait';
+    const tone: Tone = t.status === 'done' ? 'done' : t.status === 'working' ? 'busy' : t.status === 'cancelled' ? 'stopped' : 'wait';
     items.push({ time: t.created, kind: 'you', text: t.brief.split('\nAbout element ')[0], tone });
     if (t.status === 'done' && t.summary) items.push({ time: t.updated, kind: 'agent', who: doer!, name, model: model.crew.members.find((m) => m.id === doer)?.agent, text: t.summary, done: true });
   }
@@ -78,7 +78,7 @@ function sessions(blocks: ThreadBlock[]) {
   return out;
 }
 
-const statusWord: Record<Tone, string> = { wait: 'Queued', busy: 'In progress', done: 'Done' };
+const statusWord: Record<Tone, string> = { wait: 'Queued', busy: 'In progress', done: 'Done', stopped: 'Stopped' };
 
 function Question({ time, text, name, answered, onAnswer }: { time: number; text: string; name: string; answered: boolean; onAnswer(reply: string): void }) {
   const [replyText, setReplyText] = useState('');
@@ -170,7 +170,7 @@ export function AgentChat({ model, onSelect, onShow, onRestore, onAnswer, welcom
   const items = conversation(model);
   const blocks = threadBlocks(items);
   const groups = sessions(blocks);
-  const lastYou = (after: number) => items.some((x) => x.kind === 'you' && x.time > after);
+  const lastYou = (after: number) => after <= (model.stopped ?? 0) || items.some((x) => x.kind === 'you' && x.time > after);
   const thread = useRef<HTMLDivElement>(null);
   const followThread = useRef(true);
   const [openSteps, setOpenSteps] = useState<number | null>(null);
@@ -195,6 +195,7 @@ export function AgentChat({ model, onSelect, onShow, onRestore, onAnswer, welcom
           {welcome.hasClip ? 'Type below or run a full edit from the Edit tab.' : 'Add a clip, then tell your agent what to change.'}
           {welcome.hasClip && welcome.connected && <> <button type="button" className="link" disabled={welcome.working} onClick={welcome.onEditAll}>Full edit</button></>}
           {welcome.hasClip && !welcome.connected && <> <button type="button" className="link" onClick={welcome.onConnect}>Connect</button></>}
+          {model.home && <> <a className="link" href="/#skills">What your agent can do</a></>}
         </p>
       )}
       {!items.length && !welcome && <p className="empty">No messages yet.</p>}

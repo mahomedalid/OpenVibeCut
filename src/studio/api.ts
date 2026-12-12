@@ -9,7 +9,7 @@ export interface Panel { file: string; name: string; clips: Clip[]; elements: El
 export interface Model {
   duration: number; width: number; height: number; audio: { src: string; volume: number } | null; sounds: Sound[];
   library: { src: string; name: string; kind: 'video' | 'image' | 'audio'; size: number; used: boolean }[]; style: { id: string; name: string; recipe: Recipe | null } | null;
-  panels: Panel[]; reference: string; motionProject?: boolean; home: boolean; history: Entry[]; canUndo: boolean; canRedo: boolean; asked: { time: number; message: string; element?: string; picked: boolean }[]; notes: Note[]; waiting: number; presence: Presence; crew: Crew; cli: string; name: string; title: string; directory: string;
+  panels: Panel[]; reference: string; motionProject?: boolean; home: boolean; history: Entry[]; canUndo: boolean; canRedo: boolean; asked: { time: number; message: string; element?: string; picked: boolean }[]; stopped?: number; notes: Note[]; waiting: number; presence: Presence; crew: Crew; cli: string; name: string; title: string; directory: string;
 }
 
 /** Where this project lives: empty for a single-project server, /p/<name> under the homepage. */

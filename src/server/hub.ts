@@ -37,6 +37,7 @@ import { assets, body, json, listen, openStudio, page, serve } from './studio.ts
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 import { within } from './server.ts';
+import { PROMPT_LIMIT } from '../core/limits.ts';
 
 // The homepage: every video in one folder, each opened as its own studio under /p/<name>/.
 export interface Scene { name: string; start: number; duration: number }
@@ -211,7 +212,7 @@ export async function startHub(directory: string, port = 4500) {
   /** A new project can start from a brief: it goes to a crew, or waits in the inbox for one agent. */
   async function create(data: { name?: unknown; ratio?: unknown; template?: unknown; brief?: unknown; roles?: unknown; brand?: unknown; platforms?: unknown; closing?: unknown }) {
     const platforms = cleanPlatforms(data.platforms), closing = data.closing !== false && platforms.length > 0;
-    const written = String(data.brief ?? '').trim().slice(0, 8000);
+    const written = String(data.brief ?? '').trim().slice(0, PROMPT_LIMIT);
     const brief = (written + (written && platforms.length ? `\n\n${postedNote(platforms, closing)}` : '')).trim();
     const name = String(data.name ?? '').trim() || free(nameFrom(brief || String((data.brand as { name?: unknown })?.name ?? '')));
     const root = fresh(name);
@@ -245,7 +246,7 @@ export async function startHub(directory: string, port = 4500) {
   /** A project that rebuilds a reference: the same cuts on the same clock, and a request waiting for the agent. */
   async function remake(data: { name?: unknown; topic?: unknown; measured?: unknown; source?: unknown; platforms?: unknown; closing?: unknown }) {
     const platforms = cleanPlatforms(data.platforms), closing = data.closing !== false && platforms.length > 0;
-    const topic = String(data.topic ?? '').trim().slice(0, 2000);
+    const topic = String(data.topic ?? '').trim().slice(0, PROMPT_LIMIT);
     const measured = data.measured as Measured;
     const ext = /\.(mp4|mov|webm|m4v|mkv)$/i.exec(String(data.source ?? ''))?.[1].toLowerCase() ?? 'mp4';
     const { shots, report, motion } = fromReference(measured, topic, `references/reference.${ext}`);
@@ -418,10 +419,10 @@ export async function startHub(directory: string, port = 4500) {
         const platforms = cleanPlatforms(data.platforms);
         if (platforms.length && data.closing !== false) { await mkdir(join(home, name, 'production'), { recursive: true }); await writeFile(join(home, name, 'production/platforms.json'), JSON.stringify({ platforms, closing: true })); await addEnd(join(home, name), platforms, await workspaceContext()); }
         // What the person wrote about this video is the agent's first request, with where it will be posted.
-        const brief = String(data.brief ?? '').trim().slice(0, 4000);
+        const brief = String(data.brief ?? '').trim().slice(0, PROMPT_LIMIT);
         const where = platforms.length ? ` It will be posted on ${platforms.map((p) => PLATFORMS[p].name).join(', ')}.${data.closing !== false ? ' A closing card asking viewers to follow or subscribe, like and share is already at the end; check its words and handles.' : ''}` : '';
-        // With a style, the app's cut is a draft and the agent is asked to do the edit itself.
-        if (style) await queueEdit(home, name, style, { brief: `${brief}${where}`.trim() });
+        // Nothing is asked of the agent until the person writes something. With a style, the app's cut is a draft for it to edit.
+        if (style && brief) await queueEdit(home, name, style, { brief: `${brief}${where}`.trim() });
         else if (brief) await askAgent(name, `This video was cut from the person's own take (see production/transcript.md for what was said). In their words: ${brief}${where} If there are no captions yet, the person makes them in the editor's Captions tab, or ask first if you should run the captions command.`);
         const { shots: _, ...summary } = made;
         return json(res, 200, { ...summary, brief: !!brief });

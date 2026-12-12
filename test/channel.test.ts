@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
-import { ask, detectAgent, notes, presence, say, takeRequests } from '../src/server/channel.ts';
+import { ask, detectAgent, notes, presence, say, stopRequests, takeRequests } from '../src/server/channel.ts';
 
 test('detects the agent from its environment', () => {
   assert.equal(detectAgent({ CLAUDECODE: '1' }).agent, 'Claude Code');
@@ -29,4 +30,24 @@ test('presence goes from working to done and keeps who it was', async () => {
     await say(root, 'hello', undefined, { agent: 'OpenCode' });
     assert.equal((await presence(root)).model, undefined);
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('stop drops what was queued and refuses reports until the person asks again', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'rv-'));
+  const root = join(home, 'clip');
+  try {
+    await mkdir(root);
+    await ask(root, { message: 'cut it', at: 0 });
+    await ask(home, { message: 'cut it', at: 0, element: 'clip', file: 'project' });
+    await stopRequests(root);
+    assert.deepEqual(await takeRequests(home), []);
+    assert.deepEqual(await takeRequests(root), []);
+    assert.equal(await say(root, 'cutting'), false);
+    assert.deepEqual(await notes(root), []);
+    await sleep(5);
+    await ask(root, { message: 'caption it', at: 0 });
+    await ask(home, { message: 'caption it', at: 0, element: 'clip', file: 'project' });
+    assert.equal((await takeRequests(home)).length, 1);
+    assert.equal(await say(root, 'captioning'), true);
+  } finally { await rm(home, { recursive: true, force: true }); }
 });

@@ -3,6 +3,7 @@ import { Select } from './Select.tsx';
 import { Premium } from './Sponsors.tsx';
 import { Coffee } from './Coffee.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AgentCursor } from './AgentCursor.tsx';
 import { find, post, upload, url, type Clip, type Entry, type Model, type Op, type Panel, agentName } from './api.ts';
 import { Icon, Mark } from './icons.tsx';
 import { AgentLink, usePoll, type Agent } from './StudyView.tsx';
@@ -79,6 +80,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
   // How far the export is, and how the last one ended: shown in the export panel, which stays open.
   const [percent, setPercent] = useState(0);
   const [queued, setQueued] = useState(false);
+  const [edit, setEdit] = useState<{ ids: string[]; at: number } | null>(null);
   const [ended, setEnded] = useState<{ ok: boolean; text: string } | null>(null);
   const [options, setOptions] = useState({ format: 'mp4', resolution: 'source', fps: 60, quality: 'high' });
   const [, redraw] = useState(0);
@@ -244,6 +246,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
           if (t < c.start || t >= c.start + c.duration) seek(c.start + c.duration * 0.6);
         }
         setFlash({ ids, until: Date.now() + 3500 });
+        setEdit({ ids, at: Date.now() });
         setTimeout(() => redraw((n) => n + 1), 3600);
       });
       else if (e.error) { setStatus(`export failed: ${e.error}`); setEnded({ ok: false, text: `Export failed: ${e.error}` }); setExporting(false); }
@@ -318,7 +321,8 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
   const picked = find(model, selected);
   // Clicking what is already selected brings its settings back, even from the chat.
   const pickClip = (id: string | null) => { setSelected(id); setTab(id ? 'edit' : 'chat'); };
-  const empty = !model.motionProject && !model.library.some((f) => f.kind === 'video') && !model.panels.some((p) => p.clips.some((c) => c.footage));
+  // A video drawn in code has no files, so anything beyond the blank starter scene counts as something to watch.
+  const empty = !model.motionProject && !model.library.some((f) => f.kind === 'video') && model.panels.every((p) => p.clips.every((c) => c.id === 'cut-scene' && !c.footage));
   const insert = (name: 'text' | 'shape' | 'image', title: string, run: () => void) => <button type="button" className="icon-button" aria-label={`Add ${title}`} title={`Add ${title}`} onClick={run}><Icon name={name} /></button>;
   const busy = exporting || /failed|error/i.test(status);
 
@@ -444,6 +448,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
           onRestore={(n) => run(() => post('/api/restore', { n }), 'restored')} onShow={(entry) => { const id = entry.ids.find((i) => find(model, i)); if (id) show(id); }}
           onEdit={(passes) => void run(async () => { await post('/api/edit', { passes }); await load(); }, 'sent to your agent')} />
         <SideResize />
+        <AgentCursor working={working} name={agentName(model.presence)} step={live?.step} element={live?.element} edit={edit} stage={stage} />
       <Timeline model={model} time={time} playing={playing} selected={selected} flash={lit} onToggle={toggle} onSeek={seek} onSelect={pickClip} onTiming={timing}
         onOp={(change) => void run(async () => { await post('/api/op', change); await load(); })}
         onAudio={() => pick('audio/*,video/mp4', (f) => run(async () => { const a = await upload(f); await post('/api/op', { type: 'audio', src: a.src }); await load(); }, 'soundtrack replaced'))} />

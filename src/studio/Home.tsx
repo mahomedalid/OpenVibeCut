@@ -8,6 +8,7 @@ import { Preview } from './Preview.tsx';
 import { Exports, Trash } from './Library.tsx';
 import { Styles, useStyles } from './CloneStyle.tsx';
 import { Create } from './Create.tsx';
+import { Skills } from './Skills.tsx';
 import { Sponsors } from './Sponsors.tsx';
 import { Coffee } from './Coffee.tsx';
 import { clean as cleanContext, EMPTY, type Context } from '../server/context.ts';
@@ -15,7 +16,7 @@ import { Settings } from './Settings.tsx';
 import { HubSkeleton } from './Skeleton.tsx';
 import { ago, ratioOf, seconds } from './format.ts';
 
-type View = 'home' | 'styles' | 'exports' | 'trash' | 'settings';
+type View = 'home' | 'styles' | 'skills' | 'exports' | 'trash' | 'settings';
 const preview = (p: ProjectCard) => `/p/${p.name}/comp/index.html?v=${Math.round(p.modified)}`;
 
 function Card({ project, say }: { project: ProjectCard; say(message: string): void }) {
@@ -92,7 +93,7 @@ export function Home() {
   const mark = (identity.mode === 'brand' ? identity.brand.name || identity.creator.name : identity.creator.name || identity.brand.name).trim();
   const avatarFile = identity.creator.photo || (identity.mode === 'brand' ? identity.brand.assets.find((asset) => asset.role === 'logo')?.file : '') || '';
   const needs = data.projects.reduce((n, p) => n + p.approvals.length, 0);
-  const nav: [View, string, IconName, number][] = [['home', 'Videos', 'video', needs], ['styles', 'Styles', 'styles', cloned.styles.length], ['exports', 'Exports', 'save', data.exports.length], ['trash', 'Trash', 'trash', data.trash.length]];
+  const nav: [View, string, IconName, number][] = [['home', 'Videos', 'video', needs], ['styles', 'Styles', 'styles', cloned.styles.length], ['skills', 'Skills', 'sparkles', 0], ['exports', 'Exports', 'save', data.exports.length], ['trash', 'Trash', 'trash', data.trash.length]];
   const go = (v: View) => { setView(v); history.replaceState(null, '', v === 'home' ? '/' : `/#${v}`); };
 
   return (
@@ -126,6 +127,7 @@ export function Home() {
           </section>}
         </>}
         {view === 'styles' && <Styles cloned={cloned} chosen={style} fail={setMessage} onUse={(id) => { choose(id); go('home'); }} />}
+        {view === 'skills' && <Skills />}
         {view === 'exports' && <Exports list={data.exports} say={say} onHome={() => go('home')} />}
         {view === 'trash' && <Trash list={data.trash} folder={data.folder} say={say} />}
         {view === 'settings' && <Settings fail={setMessage} identity={setIdentity} />}

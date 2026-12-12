@@ -298,7 +298,14 @@ if (command === 'home') {
   const { say, detectAgent } = await import('./server/channel.ts');
   const found = detectAgent();
   if (!input) { console.error('give a message'); process.exit(1); }
-  await say(directory, input, extra, { agent: values.agent ?? found.agent, model: values.model ?? found.model, by: values.id });
+  const heard = await say(directory, input, extra, { agent: values.agent ?? found.agent, model: values.model ?? found.model, by: values.id });
+  if (!heard) { console.error('STOP: the person pressed Stop. Change nothing more in this video. Go back to waiting for jobs.'); process.exit(1); }
+  if (/^ask:/i.test(input)) {
+    // A question is only answered if somebody is waiting for the answer, so say exactly how to wait.
+    const home = dirname(resolve(directory));
+    const [verb, folder] = existsSync(join(home, '.studio')) ? ['agent', home] : ['inbox', resolve(directory)];
+    console.log(`Question sent. Do not end your turn and change nothing until the answer arrives. Wait for it now (600 second timeout), and again if nothing arrives:\nnode "${fileURLToPath(import.meta.url)}" ${verb} "${folder}" --wait 600`);
+  }
   if (/^done\b/i.test(input)) {
     const { closeListenerTask } = await import('./server/crew.ts');
     closeListenerTask(directory, values.agent ?? found.agent ?? 'Agent', input);

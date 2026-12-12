@@ -27,6 +27,23 @@ export const requests = (root: string) => lines<Request>(join(channelDir(root), 
 export const ask = (root: string, request: Omit<Request, 'time'>) => append(root, 'inbox.jsonl', { time: Date.now(), ...request });
 export const readCount = async (root: string) => Number(await readFile(join(channelDir(root), 'inbox.read'), 'utf8').catch(() => '0'));
 
+/** The person's Stop button: what was asked up to now is dropped, and reports are refused until they ask again. */
+export const stopped = async (root: string): Promise<{ at: number; count: number } | null> => readFile(join(channelDir(root), 'stopped'), 'utf8').then((t) => JSON.parse(t) as { at: number; count: number }, () => null);
+export async function stopRequests(root: string) {
+  const count = (await requests(root)).length;
+  await mkdir(channelDir(root), { recursive: true });
+  await writeFile(join(channelDir(root), 'stopped'), JSON.stringify({ at: Date.now(), count }));
+  await writeFile(join(channelDir(root), 'inbox.read'), String(count));
+  await setPresence(root, {}, { state: 'offline', task: undefined, step: undefined });
+}
+const isStopped = async (root: string) => { const s = await stopped(root); return !!s && (await requests(root)).length <= s.count; };
+
+/** A job in the videos folder's queue names its video, whose Stop button cancels it. */
+async function cancelled(root: string, r: Request) {
+  const s = await stopped(r.file === 'project' && r.element && /^[\w-]+$/.test(r.element) ? join(root, r.element) : root);
+  return !!s && r.time <= s.at;
+}
+
 /** Who is on the other end. Names come from the agent itself, so they are labels, not proof. */
 export interface Identity { agent?: string; model?: string; by?: string }
 export interface Presence extends Identity { state: 'offline' | 'listening' | 'working' | 'quiet'; task?: string; element?: string; step?: string; since: number; seen: number }
@@ -68,10 +85,12 @@ async function setPresence(root: string, who: Identity, change: Partial<Presence
 
 /** A step report from the agent. A message starting with "done" ends the task. */
 export async function say(root: string, message: string, element?: string, who: Identity = {}) {
+  if (await isStopped(root)) return false;
   const done = /^done\b/i.test(message);
   await setPresence(root, who, done ? { state: 'offline', task: undefined, step: undefined } : { state: 'working', step: message, ...(element && { element }) });
   const { agent, model } = await stored(root);
   await append(root, 'log.jsonl', { time: Date.now(), message, element, agent, model, by: who.by });
+  return true;
 }
 
 /** Only one process may mark requests as taken at a time. */
@@ -98,7 +117,9 @@ export async function takeRequests(root: string, waitSeconds = 0, who: Identity 
     const found = await locked(root, async () => {
       const all = await requests(root), seen = await readCount(root);
       if (all.length > seen) await writeFile(join(channelDir(root), 'inbox.read'), String(all.length));
-      return all.slice(seen);
+      const fresh: Request[] = [];
+      for (const r of all.slice(seen)) if (!await cancelled(root, r)) fresh.push(r);
+      return fresh;
     });
     // Only ask for more when the inbox is empty, so nothing taken is ever dropped.
     if (!found.length && more) found.push(...await more());
