@@ -92,7 +92,8 @@ export async function relocate(root: string, destination: string) {
     // The old place is removed only after the copy is verified. A previous custom location is ours to tidy as well.
     if (place.linked) await unlink(place.path);
     else if (place.exists) await rm(place.path, { recursive: true, force: true });
-    await symlink(to, place.path, 'dir');
+    // A junction on Windows, which needs no administrator rights. Ignored elsewhere.
+    await symlink(to, place.path, 'junction');
     if (place.linked && basename(dirname(place.real)) === OURS) await discard(place.real);
   }
   return locations(root);

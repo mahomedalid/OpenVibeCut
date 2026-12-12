@@ -1,0 +1,2 @@
+# Unix line endings everywhere, so Windows checkouts match and install.sh still runs.
+* text=auto eol=lf

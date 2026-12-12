@@ -118,13 +118,15 @@ async function listed(): Promise<{ engine: string; installed: boolean; path: str
   } catch { return []; }
 }
 
-const onPath = (name: string) => [...(process.env.PATH ?? '').split(delimiter), '/opt/homebrew/bin', '/usr/local/bin'].map((dir) => join(dir, name)).find((file) => existsSync(file));
+const onPath = (name: string) => [...(process.env.PATH ?? '').split(delimiter), '/opt/homebrew/bin', '/usr/local/bin'].map((dir) => join(dir, process.platform === 'win32' ? `${name}.exe` : name)).find((file) => existsSync(file));
 
 /** Looks where HyperFrames looks for whisper.cpp. */
 function runtime() {
   const given = process.env.HYPERFRAMES_WHISPER_PATH, built = join(homedir(), '.cache/hyperframes/whisper/whisper.cpp/build');
-  const installed = !!(given && existsSync(given)) || !!onPath('whisper-cli') || ['bin/whisper-cli', 'bin/Release/whisper-cli', 'whisper-cli'].some((f) => existsSync(join(built, f)));
-  const command = process.platform === 'darwin' ? 'brew install whisper-cpp' : 'See github.com/ggml-org/whisper.cpp#building';
+  const installed = !!(given && existsSync(given)) || !!onPath('whisper-cli') || ['bin/whisper-cli', 'bin/Release/whisper-cli', 'whisper-cli'].some((f) => existsSync(join(built, process.platform === 'win32' ? `${f}.exe` : f)));
+  const command = process.platform === 'darwin' ? 'brew install whisper-cpp'
+    : process.platform === 'win32' ? 'Unzip whisper-bin-x64.zip from github.com/ggml-org/whisper.cpp/releases, then set HYPERFRAMES_WHISPER_PATH to its whisper-cli.exe'
+    : 'See github.com/ggml-org/whisper.cpp#building';
   return { installed, canInstall: process.platform === 'darwin' && !!onPath('brew'), command };
 }
 

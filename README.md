@@ -26,11 +26,29 @@ Add your footage and say what you want. Your agent cuts, captions, frames and an
 
 ## Install
 
-You need macOS or Linux with a desktop screen, Node 22.18 or newer, Google Chrome and a coding agent such as Claude Code or Codex. Windows is not supported yet.
+You need Windows 10 or newer, macOS or Linux with a desktop screen, Node 22.18 or newer, Google Chrome and a coding agent such as Claude Code or Codex.
+
+macOS and Linux:
 
 ```bash
 curl -fsSL https://openvibecut.com/install.sh | bash
 ```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/manoswe/OpenVibeCut/main/install.ps1 | iex
+```
+
+Windows, in Command Prompt (cmd):
+
+```bat
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/manoswe/OpenVibeCut/main/install.ps1 | iex"
+```
+
+Open a new terminal afterwards so it finds `openvibecut`.
+
+All of these install the latest release.
 
 The app goes into `~/.openvibecut` and your videos into `~/OpenVibeCut`. If the installer says the command is not on your PATH, follow the line it prints.
 
