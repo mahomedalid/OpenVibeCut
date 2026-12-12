@@ -14,6 +14,9 @@ export function StyleThumb({ style: s }: { style: Style }) {
 }
 
 export const NAMES = ['Captions', 'Cuts', 'Camera', 'Graphics', 'Sound'];
+/** The five one-line facts mean different things for footage and for motion graphics. */
+export const namesFor = (s: Style) => (s.kind === 'motion' ? ['Beats', 'Motion', 'Colour', 'Content', 'Close'] : NAMES);
+export const KIND_NAME = { ugc: 'UGC and footage', motion: 'Motion graphics' } as const;
 /** One line each. A cloned style has no short form, so the first of its agent's rules stands in. */
 export const facts = (s: Style) => s.brief ?? (s.recipe ? [s.recipe.type, s.recipe.cuts, s.recipe.camera, s.recipe.motion, s.recipe.sound].map((lines) => lines[0] ?? '') : []);
 
@@ -40,11 +43,12 @@ export function StyleStage({ style: s, actions }: { style: Style; actions: React
           : <Look style={s} />}
       </div>
       <div className="sheet">
+        <span className="kind-badge">{KIND_NAME[s.kind === 'motion' ? 'motion' : 'ugc']}{s.builtin ? ' · built in' : ''}</span>
         <h2>{s.name}</h2>
         <p>{s.about ?? s.recipe?.summary}</p>
         <div className="acts">{actions}{s.preview && <button type="button" className="quiet-pill" aria-pressed={!muted} onClick={() => setMuted(!muted)}>{muted ? 'Turn sound on' : 'Turn sound off'}</button>}</div>
         <dl>
-          {facts(s).map((line, i) => <div key={NAMES[i]}><dt>{NAMES[i]}</dt><dd>{i === 0 && <Specimen style={s} />}{line}</dd></div>)}
+          {facts(s).map((line, i) => <div key={namesFor(s)[i]}><dt>{namesFor(s)[i]}</dt><dd>{i === 0 && <Specimen style={s} />}{line}</dd></div>)}
         </dl>
         {rules.length > 0 && <details className="rules"><summary>Every rule your agent follows</summary>
           {rules.map(([name, lines]) => lines.length > 0 && <section key={name}><h3>{name}</h3><ul>{lines.map((l) => <li key={l}>{l}</li>)}</ul></section>)}

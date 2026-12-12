@@ -45,7 +45,7 @@ const STOCK = join(dirname(fileURLToPath(import.meta.url)), '../../templates/sta
 export async function refreshHelpers(root: string) {
   const file = join(root, 'assets/fx.js');
   const current = await readFile(file, 'utf8').catch(() => null);
-  if (current === null || current.includes("move === 'zoomout'")) return;
+  if (current === null || current.includes('camera-v2')) return;
   await writeFile(`${file}.bak`, current);
   await copyFile(STOCK, file);
 }

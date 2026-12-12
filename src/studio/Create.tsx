@@ -1,5 +1,5 @@
 import { Select } from './Select.tsx';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { useStyles } from './CloneStyle.tsx';
 import { slugOf } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -34,7 +34,11 @@ export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props)
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const askInput = useRef<HTMLTextAreaElement>(null);
-  const all = [...cloned.styles.filter((s) => s.status === 'ready'), ...cloned.presets];
+  const everyone = [...cloned.styles.filter((s) => s.status === 'ready'), ...cloned.presets];
+  const all = everyone.filter((s) => s.kind !== 'motion'), motionStyles = everyone.filter((s) => s.kind === 'motion');
+  const [motionStyle, setMotionStyle] = useState('');
+  // A motion style picked on the Styles page opens the motion workflow with it chosen.
+  useEffect(() => { if (motionStyles.some((s) => s.id === style)) { setMotion(true); setMotionStyle(style); } }, [style, motionStyles.length]);
   const chosen = all.find((s) => s.id === style);
   // A clone takes its length, shape and scenes from the video being copied.
   const clone = motion && film === 'Clone a video';
@@ -64,7 +68,7 @@ export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props)
       setBusy('Creating');
       made = clone
         ? await remakeVideo(source!.file, ask, { platforms: [], closing: false }, (text) => setBusy(text), name.replace(/-+$/, ''))
-        : (await post<{ name: string }>('/api/projects', { action: 'blank', ratio, style: motion ? '' : chosen?.id ?? '', name: name.replace(/-+$/, '') })).name;
+        : (await post<{ name: string }>('/api/projects', { action: 'blank', ratio, style: motion ? (clone ? '' : motionStyle) : chosen?.id ?? '', name: name.replace(/-+$/, '') })).name;
       for (const [i, f] of files.filter((x) => !clone || x !== source).entries()) {
         setBusy(`Adding file ${i + 1} of ${files.length}`);
         const destination = motion && /\.(pdf|txt|md|csv|json|woff2?|otf|ttf)$/i.test(f.file.name) ? 'references' : 'assets';
@@ -108,11 +112,13 @@ export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props)
           {(motion ? ["Show the product in action", "Lead with the customer problem", "End with a clear call to action"] : TRY).map((prompt) => <button type="button" key={prompt} onClick={() => { setAsk((current) => current.split('\n').includes(prompt) ? current : [current.trimEnd(), prompt].filter(Boolean).join('\n')); askInput.current?.focus(); }}>{prompt}</button>)}
         </div>
         <div className="foot">
+          {motion && !clone && motionStyles.length > 0 && <Select compact id="pick-motion-style" label="Style" value={motionStyle} onChange={setMotionStyle}
+            options={[{ value: '', label: 'No style', note: 'Your brief decides the look' }, ...motionStyles.map((s) => ({ value: s.id, label: s.name, note: s.about ?? s.recipe?.summary, preview: <StyleThumb style={s} /> }))]} />}
           {!motion && <Select compact id="pick-style" label="Style" value={chosen?.id ?? ''} onChange={onStyle}
             options={[{ value: '', label: 'No style', note: 'Your words decide the edit' }, ...all.map((s) => ({ value: s.id, label: s.name, note: s.about ?? s.recipe?.summary, preview: <StyleThumb style={s} /> }))]} />}
           {!clone && <Select compact id="pick-format" label="Format" value={ratio} onChange={setRatio}
             options={FORMATS.map(([value, note]) => ({ value, label: value, shape: value, note }))} />}
-          {!motion && <button type="button" className="link" onClick={onStyles}>Browse styles</button>}
+          <button type="button" className="link" onClick={onStyles}>Browse styles</button>
           <button type="submit" className="go" id="create-video" disabled={!!busy || short}>{busy ? `${busy}…` : clone ? 'Start clone' : motion ? 'Start production' : 'Create video'}</button>
         </div>
         </div>

@@ -15,12 +15,15 @@ import { ownDownloader } from './getDownloader.ts';
 import { cleanRecipe, type Recipe } from './recipes.ts';
 export type { Recipe };
 import { habits, measureVideo, type Habits, type Measured } from './styleMeasure.ts';
+import { splitLinks } from '../core/links.ts';
 
 // A style is a folder in styles/. A built-in one holds its guide and sample; a cloned one holds the videos studied,
 // what was measured, and what to do with it.
 export const MOST = 10;
+export type Kind = 'ugc' | 'motion';
+export const kindOf = (s: Pick<Style, 'kind'>): Kind => (s.kind === 'motion' ? 'motion' : 'ugc');
 export interface Style {
-  id: string; name: string; source: string; made: number; status: 'fetching' | 'measuring' | 'ready' | 'failed'; progress: string; error?: string;
+  id: string; name: string; source: string; made: number; /** How many videos were asked for, and how many have been measured, while a style is being learned. */ total?: number; done?: number; /** Footage and UGC edits, or motion graphics built from layers. Missing means footage. */ kind?: Kind; status: 'fetching' | 'measuring' | 'ready' | 'failed'; progress: string; error?: string;
   habits?: Habits;
   /** Written by the person's agent after watching the videos (recipe.json). */
   captions?: Look['style'] | null; recipe?: Recipe | null;
@@ -40,7 +43,7 @@ export interface Style {
 
 /** Styles that ship with the app. Their sample videos are not part of it: see previewFile. */
 export const PRESETS: Style[] = [{
-  id: 'preset-style-1', name: 'Style 1', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true,
+  id: 'preset-style-1', name: 'Style 1', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true,
   about: 'Dark, cinematic talking head. A look and a way of deciding, fitted to what you say and the footage you have.',
   brief: [
     'Small quiet captions; the word a line turns on becomes a large italic.',
@@ -69,7 +72,7 @@ export const PRESETS: Style[] = [{
     captionStyles: ['inter-playfair for a hook, number or payoff that earns it.'],
   },
 }, {
-  id: 'preset-style-2', name: 'Style 2', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-2',
+  id: 'preset-style-2', name: 'Style 2', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-2',
   about: 'Premium depth: you in a soft out-of-focus room, big close-set type, and your clips framed so people step out of them.',
   brief: [
     'Small close-set captions; the word a line turns on grows heavy.',
@@ -91,7 +94,7 @@ export const PRESETS: Style[] = [{
     captionStyles: ['Captions in "style-2"; mark a word only where the line turns.', 'inter-stack for the hook, a point title or the payoff.'],
   },
 }, {
-  id: 'preset-style-3', name: 'Style 3', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-3',
+  id: 'preset-style-3', name: 'Style 3', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-3',
   about: 'Paper and type: warm film footage that steps onto off-white paper, a tall serif typed for what is felt, quiet and personal.',
   brief: [
     'Small condensed words as you say them; the word a line turns on typed tall in serif.',
@@ -111,6 +114,22 @@ export const PRESETS: Style[] = [{
     sound: ['A soft click on a typed word, a quiet whoosh on a card. Nothing loud.'],
     effects: ['serif-type on the turning word; paper-band to open; paper-shrink to end.', 'paper-photo, paper-card, paper-player where the line calls for them; none twice in a row.'],
     captionStyles: ['Captions in "style-3", plain, no highlighted words.'],
+  },
+}, {
+  id: 'preset-style-4', name: 'Brand Reveal', kind: 'motion', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-4',
+  about: 'Fast, premium motion graphics for brands, products and launches. A structure, a tempo and a motion language that adapt to your brand, assets and details.',
+  brief: ["One idea per beat, with a mix of short punch beats and one longer beat where something builds up.", "Entrances are fast and eased: things arrive with motion or blur and settle sharp within a third of a second.", "One accent colour and one neutral pair, taken from the brand. Dark and light fields alternate.", "The objects shown are the person's own: their product, screens, logo, numbers. Nothing generic stands in.", "A clear closing beat with one call to action, then a short held tail."],
+  habits: { videos: 1, seconds: 12, cuts: { shot: 2, perMinute: 30, hook: 2.8, pause: 0 }, camera: { punch: 0, punchScale: 1.1, zoom: 0.3, push: 0.2, pull: 0, shake: 0 }, sound: { effects: 0.5, music: true } },
+  recipe: {
+    summary: "Fast, premium brand video built from short beats: one idea per beat, introduced with light or motion, resolved sharp, and closed on a clear call to action. The structure, tempo and motion language are the style; the colours, objects, words and logos come from the person's brand, assets and brief.",
+    cuts: ["Plan the video as beats, each with a job: open (a mark or small element, not a title), reveal (the name or promise), build (how it works, one thing at a time), proof (a product, screen or real number), close (one call to action).", "Vary beat length on purpose: mostly 1.5 to 3 s, one or two short punch beats (about 0.5 s), at most one long build (4 to 5 s). Never a row of equal beats.", "Cut on motion: let a wipe, slide or object move hide the cut, and land cuts on the beat of the sound.", "Alternate dark and light fields between sections; no more than two beats in a row on the same field.", "Open the first cut around 2 to 3 s for a launch or reveal; sooner for ads and UGC where the hook must land fast."],
+    camera: ["Treat the frame as a stage: a slow push or drift on held objects, a hard zoom in only to show detail that earns it.", "Objects enter rotated, offset or blurred and settle level within about 0.3 s.", "No shake. Perspective tilt is allowed on cards, grids and devices when it helps depth."],
+    type: ["One clean sans family from the brand's own font when they have one, otherwise a neutral grotesk. Bold for the hero word, regular for labels, tight tracking.", "The hero word is huge, filling most of the width; supporting labels are small and sit at an edge, not centred.", "Words arrive by a sweep, type-on or blur-in, never a plain fade. Keep copy to a few words per beat.", "Colour comes from the brand: one accent, plus a deep neutral and a pale neutral. Ask for the brand colours; if none exist, pick one accent from their logo or product and tell them which.", "Data shown (numbers, names, specs) must be real and readable, supplied by the person. Never invent figures."],
+    motion: ["Light or motion reveal: the opening mark appears small, then the name sweeps in with a streak or blur and sharpens. Use a glow only in the brand's accent, and only if it suits the brand.", "Construction: show how something is made or organised by assembling it from parts (outlines, grid tiles, icons resolving from blur into place). Build from the person's own icons, shapes and words.", "Wipe transition: coloured and neutral panels slide across fast to change fields. Use the brand's accent and neutrals.", "Proof beat: the person's real product, screen or number enters with motion (a device or card flying in, a figure counting up), lands level, and holds long enough to read. Use their screenshots or recordings, not a drawn imitation.", "Call to action: the brand name or mark becomes one clear action (the CTA the person gives you) in a pill, card or line; ambient shapes in the brand colour may drift in and out. Hold briefly, then fade to an empty field.", "Entrances ease out fast and settle in 0.2 to 0.4 s. Stagger groups by about 0.05 to 0.1 s per item.", "On footage (UGC, talking head): the person stays the main picture and the style supplies what is around them: cards for products and numbers, one hero word for a line that turns, a wipe or a 0.5 s punch cut at section changes, and the closing action. Never cover the face. Their pauses, fillers and retakes come out."],
+    sound: ["Tight and cinematic: a low hit on the reveal and at section changes, light whooshes on wipes, small ticks for typing and items landing.", "Hits fall on cuts. If there is music, it has a driving pulse; ask the person for a track they may use, or make a simple synthesized bed and say so.", "A soft tail or silence on the last beat."],
+    effects: [],
+    captionStyles: [],
+    runningCaptions: false,
   },
 }];
 
@@ -161,14 +180,14 @@ export async function list(home: string): Promise<Style[]> {
   return found.filter((s) => s !== null).map((s) => (['fetching', 'measuring'].includes(s.status) && !running.has(join(home, s.id)) ? { ...s, status: 'failed' as const, error: 'it was interrupted: remove it and start again' } : s)).sort((a, b) => b.made - a.made);
 }
 
-export async function create(home: string, name: string, source: string): Promise<Style> {
+export async function create(home: string, name: string, source: string, kind: Kind = 'ugc'): Promise<Style> {
   const label = name.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40);
   if (!label) throw new Error('give the style a name');
   const base = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'style';
   let id = base;
   for (let i = 2; existsSync(join(stylesDir(), id)) || PRESETS.some((p) => p.id === id); i++) id = `${base}-${i}`;
   await mkdir(join(folder(id), 'videos'), { recursive: true });
-  const style: Style = { id, name: label, source, made: Date.now(), status: 'fetching', progress: 'Waiting for videos' };
+  const style: Style = { id, name: label, kind, source, made: Date.now(), status: 'fetching', progress: 'Waiting for videos' };
   await save(style);
   running.add(join(home, id));
   return style;
@@ -182,7 +201,7 @@ export async function remove(home: string, id: string) {
 
 /** Several links, one a line or spaced: reels, shorts or a channel. */
 export function links(text: string) {
-  const found = text.split(/[\s,]+/).filter(Boolean);
+  const found = splitLinks(text);
   if (found.length > MOST) throw new Error(`paste up to ${MOST} links`);
   if (found.length > 1 && found.some(profileOf)) throw new Error('paste one profile link, or up to 10 reel links');
   return found.map(channel);
@@ -226,6 +245,8 @@ export async function study(id: string) {
   const measured = await readFile(join(dir, 'measured.json'), 'utf8').then((t) => JSON.parse(t) as Measured[]).catch(() => []);
   return {
     style,
+    /** How many videos are on their way, so the page can show a place for each before it arrives. */
+    expected: Math.min(MOST, Math.max(style.total ?? 0, files.length)),
     videos: files.map((file) => {
       const m = measured.find((x) => x.file.endsWith(file));
       return { file, seconds: m?.seconds, cuts: m?.cutCount, shot: m ? +(m.seconds / Math.max(1, m.shots.length)).toFixed(1) : undefined };
@@ -263,22 +284,23 @@ export async function build(home: string, id: string, get = download, measure = 
         ({ links: wanted, cookies } = await profile(home, account, MOST, (progress) => { saying = saying.then(() => note({ progress })); }));
         await saying;
       }
-      await note({ progress: `Fetching up to ${MOST} videos` });
+      await note({ progress: `Fetching up to ${MOST} videos`, total: wanted.length });
       try { await get(wanted, videos, cookies); } finally { if (cookies) await rm(cookies, { force: true }); }
     }
     const files = (await readdir(videos)).filter(video).sort().slice(0, MOST);
     if (!files.length) throw new Error('add at least one video');
     await mkdir(join(dir, 'sheets'), { recursive: true });
+    await note({ total: files.length, done: 0 });
     const measured: Measured[] = [];
     for (const [i, file] of files.entries()) {
-      await note({ status: 'measuring', progress: `Measuring video ${i + 1} of ${files.length}` });
+      await note({ status: 'measuring', progress: `Measuring video ${i + 1} of ${files.length}`, done: i });
       // One unreadable file does not spoil the rest.
       await measure(join(videos, file), join(dir, 'sheets', `${file.replace(/\.\w+$/, '')}.jpg`)).then((m) => measured.push({ ...m, file }), () => {});
       // Saved as it goes, so the page can show each video's numbers while the next is read.
       await writeFile(join(dir, 'measured.json'), JSON.stringify(measured, null, 2));
     }
     if (!measured.length) throw new Error('none of those videos could be read');
-    await note({ status: 'ready', progress: '', habits: habits(measured) });
+    await note({ status: 'ready', progress: '', done: files.length, habits: habits(measured) });
     await queueStudy(home, style, dir);
   } catch (error) {
     await note({ status: 'failed', progress: '', error: (error as Error).message.slice(0, 400) }).catch(() => {});

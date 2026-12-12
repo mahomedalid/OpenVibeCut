@@ -1,10 +1,10 @@
-import { Icon, Mark } from './icons.tsx';
+import { Icon, Mark, type IconName } from './icons.tsx';
 import { useEffect, useState } from 'react';
 import type { Recipe, Style } from '../server/styles.ts';
 import { post } from './api.ts';
 
 export interface Agent { state: 'offline' | 'listening' | 'working' | 'quiet'; agent?: string; step?: string; waiting: number; connect: string }
-interface Study { style: Style; videos: { file: string; seconds?: number; cuts?: number; shot?: number }[]; steps: { time: number; message: string; agent?: string }[]; agent: Agent }
+interface Study { style: Style; expected: number; videos: { file: string; seconds?: number; cuts?: number; shot?: number }[]; steps: { time: number; message: string; agent?: string }[]; agent: Agent }
 
 /** Asks again and again while the page is open, so work done elsewhere shows up by itself. */
 export function usePoll<T>(url: string, every = 1500) {
@@ -20,6 +20,15 @@ export function usePoll<T>(url: string, every = 1500) {
 }
 
 export const online = (a: Agent) => a.state !== 'offline';
+/** The time now, ticking each second while something is running, so the page can say how long it has taken. */
+function useClock(on: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!on) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [on]);
+  return now;
+}
+const span = (n: number) => (n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${n % 60} s`);
+/** How long ago something happened, for the live feed. */
+const ago = (t: number) => { const n = Math.max(0, Math.round((Date.now() - t) / 1000)); return n < 5 ? 'just now' : n < 60 ? `${n} s ago` : `${Math.round(n / 60)} min ago`; };
 
 /** Whether an agent is there to do the looking, and how to bring one if not. */
 export function AgentLink({ agent: given, note }: { agent?: Agent; note?: string }) {
@@ -47,16 +56,23 @@ const PARTS: [keyof Omit<Recipe, 'summary' | 'runningCaptions'>, string][] = [['
 export function StudyView({ id, fail, onUse }: { id: string; fail(message: string): void; onUse(id: string): void }) {
   const data = usePoll<Study>(`/api/styles/study?id=${encodeURIComponent(id)}`);
   const [playing, setPlaying] = useState('');
+  const clock = useClock(true);
   if (!data) return <section className="study" />;
-  const { style: s, videos, steps, agent } = data, h = s.habits, recipe = s.recipe;
+  const { style: s, videos, steps, agent, expected } = data, h = s.habits, recipe = s.recipe;
   const src = (kind: 'video' | 'still', file: string) => `/api/styles/${kind}?id=${s.id}&file=${file}`;
-  const stages: [string, boolean, string][] = [
-    ['Videos', videos.length > 0 && s.status !== 'fetching', s.status === 'fetching' ? s.progress : `${videos.length} found`],
-    ['Measure', !!h, s.status === 'measuring' ? s.progress : h ? `shots about ${h.cuts.shot} s` : 'waiting'],
-    ['Watch', !!recipe, recipe ? 'studied' : !h ? 'waiting' : agent.state === 'working' ? 'your agent is watching' : online(agent) ? 'starting' : 'needs your agent'],
-    ['Ready', !!recipe, recipe ? 'use it on a take' : h ? 'rough cuts only, until studied' : 'waiting'],
+  const failed = s.status === 'failed';
+  const stages: { name: string; icon: IconName; says: string; done: boolean; detail: string }[] = [
+    { name: 'Collect', icon: 'video', says: 'Gathering the videos', done: videos.length > 0 && s.status !== 'fetching', detail: s.status === 'fetching' ? s.progress || 'Fetching…' : `${videos.length} video${videos.length === 1 ? '' : 's'}` },
+    { name: 'Measure', icon: 'cut', says: 'Counting cuts, pace, camera moves and sound, frame by frame', done: !!h, detail: s.status === 'measuring' ? (s.total ? `Video ${Math.min(s.total, (s.done ?? 0) + 1)} of ${s.total}` : 'Measuring…') : h ? `${h.cuts.shot} s a shot` : 'Waiting' },
+    { name: 'Study', icon: 'eye', says: 'Your agent watches every video and writes down the rules', done: !!recipe, detail: recipe ? 'Rules written' : !h ? 'Waiting' : agent.state === 'working' ? 'Watching now' : online(agent) ? 'Starting' : 'Needs your agent' },
+    { name: 'Ready', icon: 'sparkles', says: 'The style is ready to use on a video', done: !!recipe, detail: recipe ? 'Use it on a take' : h ? 'Rough cuts only' : 'Waiting' },
   ];
-  const now = stages.findIndex(([, done]) => !done);
+  const now = stages.findIndex((x) => !x.done);
+  // Collect is the first fifth, measuring the next third, the agent's study the rest; each fills as its work does.
+  const measuring = s.total ? (s.done ?? 0) / s.total : 0;
+  const percent = recipe ? 100 : h ? Math.min(95, 50 + Math.min(steps.length * 5, 40)) : s.status === 'measuring' ? Math.round(20 + measuring * 30) : Math.round(Math.min(videos.length / Math.max(1, expected), 1) * 20);
+  const took = Math.max(0, Math.round((clock - s.made) / 1000));
+  const slots = Math.max(expected, videos.length);
   return (
     <section className="study">
       <header className="title">
@@ -67,24 +83,58 @@ export function StudyView({ id, fail, onUse }: { id: string; fail(message: strin
         {s.status === 'ready' && <button type="button" className="primary" onClick={() => onUse(s.id)}>Make a video with it</button>}
       </header>
 
-      {!s.builtin && <ol className="stages">
-        {stages.map(([name, done, detail], i) => <li key={name} className={done ? 'done' : i === now && s.status !== 'failed' ? 'current' : ''} aria-current={i === now ? 'step' : undefined}><b>{name}</b><small>{detail}</small></li>)}
-      </ol>}
+      {!s.builtin && <div className={`process${failed ? ' failed' : ''}${recipe ? ' finished' : ''}`}>
+        <div className="process__head">
+          <b className="process__pct">{percent}<small>%</small></b>
+          <div><strong>{recipe ? 'Style learned' : failed ? 'Something went wrong' : stages[Math.max(0, now)].says}</strong>
+            <span>{recipe ? `Took ${span(took)}` : failed ? 'See the message below' : `${span(took)} so far`}</span></div>
+        </div>
+        <div className="process__bar" role="progressbar" aria-label="Cloning progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{ width: `${percent}%` }} /></div>
+        <ol className="steps">
+          {stages.map((x, i) => {
+            const state = x.done ? 'done' : i === now ? (failed ? 'bad' : 'now') : 'wait';
+            return <li key={x.name} className={state} aria-current={i === now ? 'step' : undefined}>
+              <span className="node">{state === 'done' ? <Icon name="check" /> : <Icon name={x.icon} />}</span>
+              <div><b>{x.name}</b><small>{x.detail}</small></div>
+            </li>;
+          })}
+        </ol>
+        {now === 2 && !failed && !online(agent) && <p className="now-says" role="status"><i />Waiting for your agent to connect: copy the prompt below.</p>}
+      </div>}
       {s.status === 'failed' && <p className="bad" role="alert">{s.error}</p>}
 
-      {videos.length > 0 && <div className="reel">
+      {!s.builtin && slots > 0 && <div className="slots" aria-label="Videos">
+        {Array.from({ length: slots }, (_, i) => {
+          const v = videos[i];
+          const state = !v ? 'waiting' : v.seconds ? (recipe ? 'done' : h ? (agent.state === 'working' ? 'studying' : 'measured') : 'measured') : s.status === 'measuring' && (s.done ?? 0) === i ? 'measuring' : 'queued';
+          const label = { waiting: s.status === 'fetching' ? 'Downloading' : 'Waiting', queued: 'Queued', measuring: 'Measuring', measured: 'Measured', studying: 'Being watched', done: 'Studied' }[state];
+          return <figure key={i} className={`slot is-${state}`}>
+            <div className="slot__frame">
+              {v ? (playing === v.file
+                ? <video src={src('video', v.file)} autoPlay controls playsInline />
+                : <button type="button" aria-label={`Play video ${i + 1}`} onClick={() => setPlaying(v.file)}><img src={src('still', v.file)} alt="" loading="lazy" /></button>) : <span className="slot__ghost" />}
+              <span className="slot__n">{i + 1}</span>
+              {(state === 'measuring' || state === 'studying') && <i className="slot__scan" />}
+              {state === 'done' && <span className="slot__tick"><Icon name="check" /></span>}
+            </div>
+            <figcaption><b>{label}</b>{v?.seconds ? <span>{Math.round(v.seconds)} s · {v.cuts} cut{v.cuts === 1 ? '' : 's'}{v.shot ? ` · ${v.shot} s a shot` : ''}</span> : <span>{state === 'waiting' ? 'Not here yet' : 'Not measured yet'}</span>}</figcaption>
+          </figure>;
+        })}
+      </div>}
+      {s.builtin && videos.length > 0 && <div className="reel">
         {videos.map((v) => <figure key={v.file}>
           {playing === v.file
             ? <video src={src('video', v.file)} autoPlay controls playsInline />
             : <button type="button" aria-label={`Play video ${v.file}`} onClick={() => setPlaying(v.file)}><img src={src('still', v.file)} alt="" loading="lazy" /></button>}
-          <figcaption>{v.seconds ? `${Math.round(v.seconds)} s, ${v.cuts} cut${v.cuts === 1 ? '' : 's'}` : 'not measured yet'}</figcaption>
+          <figcaption>{v.seconds ? <><b>{Math.round(v.seconds)} s</b><span>{v.cuts} cut{v.cuts === 1 ? '' : 's'}</span></> : <em>Measuring…</em>}</figcaption>
         </figure>)}
       </div>}
 
       {!s.builtin && !recipe && h && <AgentLink agent={agent} note="The numbers are measured; your agent watches the videos and writes down the style." />}
-      {!s.builtin && !recipe && steps.length > 0 && <ul className="watching" aria-live="polite">
-        {steps.slice(-8).reverse().map((n) => <li key={n.time}>{n.message}</li>)}
-      </ul>}
+      {!s.builtin && !recipe && steps.length > 0 && <div className="activity">
+        <h3>Live from your agent</h3>
+        <ul aria-live="polite">{steps.slice(-8).reverse().map((n) => <li key={n.time}><span>{ago(n.time)}</span>{n.message}</li>)}</ul>
+      </div>}
 
       {recipe && <div className="recipe">
         {PARTS.map(([key, name]) => recipe[key].length > 0 && <section key={key} className={key === 'motion' ? 'wide' : ''}>
