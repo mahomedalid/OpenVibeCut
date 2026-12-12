@@ -112,7 +112,7 @@ function touched(previous: string, next: string) {
 }
 
 const hasSound = (file: string) => new Promise<boolean>((done) => {
-  const probe = spawn(require('ffprobe-static').path, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file]);
+  const probe = spawn(require('ffprobe-static').path, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file], { windowsHide: true });
   let out = '';
   probe.stdout.on('data', (d) => { out += d; });
   probe.on('error', () => done(false));
@@ -409,6 +409,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
     const output = `renders/export-${Date.now()}.${format}`;
     const child = spawn(process.execPath, [join(ROOT, 'node_modules/hyperframes/bin/hyperframes.mjs'), 'render', '-o', output, '--fps', String(format === 'gif' ? 24 : fps), '--quality', quality, '--format', format, ...resolution], {
       cwd: root,
+      windowsHide: true,
       env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: require('ffprobe-static').path },
     });
     let tail = '';

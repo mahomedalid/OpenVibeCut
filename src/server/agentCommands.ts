@@ -36,7 +36,7 @@ async function ask(app: Running): Promise<{ state: string; agent?: string; waiti
 function browse(url: string) {
   if (process.env.RV_NO_BROWSER) return;
   const [command, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
-  spawn(command as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  spawn(command as string, args as string[], { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref();
 }
 
 /** Starts the app in the background if it is not already answering. */

@@ -10,7 +10,7 @@ export const FFPROBE: string = require('ffprobe-static').path;
 /** Runs a program on this computer with telemetry off and our own ffmpeg. Resolves with its output. */
 export function run(command: string, args: string[], cwd?: string, signal?: AbortSignal) {
   return new Promise<Buffer>((done, fail) => {
-    const child = spawn(command, args, { cwd, signal, env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: FFMPEG, HYPERFRAMES_FFPROBE_PATH: FFPROBE } });
+    const child = spawn(command, args, { cwd, signal, windowsHide: true, env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: FFMPEG, HYPERFRAMES_FFPROBE_PATH: FFPROBE } });
     const out: Buffer[] = [];
     let errors = '';
     child.stdout.on('data', (d) => out.push(d));

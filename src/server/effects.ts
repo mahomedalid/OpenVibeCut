@@ -296,7 +296,9 @@ export function remove(source: string, id: string) {
 
 // ---- Cut-outs ----
 
-const run = promisify(execFile);
+const exec = promisify(execFile);
+/** Every program starts hidden: on Windows each one would otherwise flash a console window. */
+const run = ((file: string, args: string[], options?: object) => exec(file, args, { windowsHide: true, ...options })) as unknown as typeof exec;
 const ffmpeg = () => require('ffmpeg-static') as string;
 
 /** Transparent video needs the decoder named, or its alpha is dropped. */
