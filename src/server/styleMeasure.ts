@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { speechRuns } from './autocut.ts';
 import { FFMPEG, FFPROBE, run } from './exec.ts';
 
@@ -134,7 +135,7 @@ export async function measureVideo(file: string, sheet?: string): Promise<Measur
   if (sheet) await run(FFMPEG, ['-v', 'error', '-nostdin', '-y', ...limit, '-i', file, '-an', '-vf', `fps=${(20 / seconds).toFixed(4)},scale=270:-2,tile=5x4`, '-frames:v', '1', '-q:v', '4', sheet]);
   const edges = [0, ...cuts, seconds];
   return {
-    file: file.split('/').pop()!, seconds, width: Number(video.width), height: Number(video.height),
+    file: basename(file), seconds, width: Number(video.width), height: Number(video.height),
     shots: edges.slice(1).map((e, i) => +(e - edges[i]).toFixed(2)).filter((l) => l > 0), firstCut: +(cuts[0] ?? seconds).toFixed(2), cutCount: cuts.length,
     punches: picture.punches.map((p) => +p.toFixed(2)), moves: picture.moves, ...sound,
   };

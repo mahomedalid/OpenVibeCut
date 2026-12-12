@@ -1,7 +1,7 @@
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { FFMPEG, HYPERFRAMES, run } from './exec.ts';
 
 // The check that makes a remake honest: render the rebuilt project (without the reference's own footage standing in),
@@ -46,7 +46,7 @@ const stripStandIns = (html: string) => html.replace(/[ \t]*<video id="cut-shot-
 async function rebuilt(root: string) {
   const copy = await mkdtemp(join(tmpdir(), 'rv-match-'));
   const skip = new Set(['references', '.hyperframes', 'renders', 'exports', 'node_modules', 'production', '.git']);
-  await cp(root, copy, { recursive: true, filter: (from) => { const rel = from.slice(root.length + 1).split('/')[0]; return !skip.has(rel); } });
+  await cp(root, copy, { recursive: true, filter: (from) => { const rel = from.slice(root.length + 1).split(sep)[0]; return !skip.has(rel); } });
   const dir = join(copy, 'compositions');
   for (const f of await readdir(dir).catch(() => [] as string[])) if (f.endsWith('.html')) await writeFile(join(dir, f), stripStandIns(await readFile(join(dir, f), 'utf8')));
   return copy;

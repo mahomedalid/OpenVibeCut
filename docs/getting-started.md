@@ -12,6 +12,22 @@
 curl -fsSL https://openvibecut.com/install.sh | bash
 ```
 
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/manoswe/OpenVibeCut/main/install.ps1 | iex
+```
+
+Windows, in Command Prompt (cmd):
+
+```bat
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/manoswe/OpenVibeCut/main/install.ps1 | iex"
+```
+
+Open a new terminal afterwards so it finds `openvibecut`.
+
+All of these install the latest release.
+
 This installs the editor and adds the agent command. To work on the code instead:
 
 ```bash

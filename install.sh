@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Installs OpenVibeCut for macOS and Linux. Run it again to update.
+# Installs the latest OpenVibeCut release on macOS and Linux. Run it again to update.
+# Windows uses install.ps1.
 set -euo pipefail
 
-SOURCE="${OPENVIBECUT_SOURCE:-https://github.com/manoswe/OpenVibeCut/archive/refs/heads/main.tar.gz}"
+REPO="https://github.com/manoswe/OpenVibeCut"
+SOURCE="${OPENVIBECUT_SOURCE:-}"
 ROOT="$HOME/.openvibecut"
 APP="$ROOT/app"
 BIN="$HOME/.local/bin"
@@ -12,6 +14,16 @@ fail() { echo "OpenVibeCut: $1" >&2; exit 1; }
 command -v node >/dev/null || fail "install Node 22.18 or newer from https://nodejs.org, then run this again."
 node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' || fail "Node $(node -v) is too old. 22.18 or newer is needed."
 command -v npm >/dev/null || fail "npm is missing."
+
+# GitHub sends /releases/latest on to the newest release's tag.
+if [ -z "$SOURCE" ]; then
+  LATEST="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$REPO/releases/latest")" || fail "could not reach GitHub."
+  case "$LATEST" in
+    */releases/tag/*) SOURCE="$REPO/archive/refs/tags/${LATEST##*/}.tar.gz" ;;
+    *) fail "could not find the latest release." ;;
+  esac
+  echo "Latest release: ${LATEST##*/}"
+fi
 
 mkdir -p "$ROOT"
 NEW="$(mktemp -d "$ROOT/new.XXXXXX")"

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { autocut, type Word } from '../src/server/autocut.ts';
 import { match } from '../src/server/broll.ts';
@@ -17,7 +17,7 @@ test('clips are joined in order, a retake across two of them goes, and a silent 
   const make = (name: string, sound: boolean) => run(FFMPEG, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=s=180x320:d=3:r=30', ...(sound ? ['-f', 'lavfi', '-i', "aevalsrc=0.5*sin(2*PI*300*t)*between(t\\,0.2\\,2.2):d=3", '-shortest'] : []), '-pix_fmt', 'yuv420p', join(root, 'assets', name)]);
   await make('a.mp4', true); await make('b.mp4', true); await make('screen.mp4', false);
   const lines: Record<string, string> = { 'a.mp4': 'The thing about', 'b.mp4': 'The thing about hooks is simple.' };
-  const made = await autocut(root, ['assets/a.mp4', 'assets/screen.mp4', 'assets/b.mp4'], '', async (file) => say(0.2, lines[file.split('/').pop()!]), DEFAULTS);
+  const made = await autocut(root, ['assets/a.mp4', 'assets/screen.mp4', 'assets/b.mp4'], '', async (file) => say(0.2, lines[basename(file)]), DEFAULTS);
   assert.deepEqual([made.silent, made.retakes], [['assets/screen.mp4'], 1]);
   const cut = await readFile(join(root, 'compositions/cut.html'), 'utf8');
   assert.ok(cut.includes('src="assets/b.mp4"') && !cut.includes('src="assets/a.mp4"'));

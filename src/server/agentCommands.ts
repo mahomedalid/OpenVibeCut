@@ -46,7 +46,7 @@ async function start(): Promise<Running & { started: boolean }> {
   await mkdir(config(), { recursive: true });
   const port = new URL(app.url).port;
   const log = openSync(join(config(), 'app.log'), 'a');
-  spawn(process.execPath, [CLI, 'home', app.home, '--port', port], { cwd: ROOT, detached: true, stdio: ['ignore', log, log] }).unref();
+  spawn(process.execPath, [CLI, 'home', app.home, '--port', port], { cwd: ROOT, detached: true, windowsHide: true, stdio: ['ignore', log, log] }).unref();
   for (let i = 0; i < 100; i++) {
     await sleep(200);
     if (await ask(app)) return { ...app, started: true };
