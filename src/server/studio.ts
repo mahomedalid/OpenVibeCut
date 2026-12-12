@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { ask, channelDir, journal, notes, presence, projectPresence, readCount, requests } from './channel.ts';
+import { ask, channelDir, journal, notes, presence, projectPresence, readCount, requests, stopped, stopRequests } from './channel.ts';
 import * as comp from './composition.ts';
 import { placeSound, refreshHelpers } from './sfx.ts';
 import * as effects from './effects.ts';
@@ -23,6 +23,7 @@ import { freeName, kindOf } from './store.ts';
 import { clean as cleanCaptions, TEMPLATES, withLook } from './captionConfig.ts';
 import * as looks from './captionTemplates.ts';
 import { clear as clearCaptions, generate as generateCaptions, overview as captionOverview, restyle, current as currentCaptions, dressSome, light as lightCaptions, writeEngine as writeCaptions } from './subtitles.ts';
+import { PROMPT_LIMIT } from '../core/limits.ts';
 
 // Studio: our editor for HTML (HyperFrames) compositions. Agents edit the files; this shows it live.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -443,7 +444,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
         ...main, panels, reference: basename(await referenceVideo() ?? ''), home: hosted, motionProject: ["MOTION.md", "reverse.md"].some((f) => existsSync(join(root, "production", f))),
         library: await library(await written()), style: await projectStyle(root).then((s) => (s ? { id: s.id, name: s.name, recipe: s.recipe ?? null } : null)),
         history: history.map(publicEntry), canUndo: history.some((e) => !e.undone), canRedo: redoable.length > 0,
-        asked: await asked(), notes: (await notes(root)).slice(-50), waiting: (await requests(root)).length - (await readCount(root)),
+        asked: await asked(), stopped: (await stopped(root))?.at, notes: (await notes(root)).slice(-50), waiting: (await requests(root)).length - (await readCount(root)),
         presence: await current(), crew: await crew(root), cli: fileURLToPath(new URL('../cli.ts', import.meta.url)), name: basename(root), title: await titleOf(root), directory: root,
       });
     }
@@ -562,8 +563,16 @@ export async function openStudio(directory: string, reference?: string, hosted =
       if (path === '/api/effects') return json(res, 200, await effectAction(data));
       if (path === '/api/undo' || path === '/api/redo') { await step(path === '/api/undo' ? 'undo' : 'redo'); return json(res, 200, {}); }
       if (path === '/api/restore') { await restore(Number(data.n)); return json(res, 200, {}); }
+      if (path === '/api/stop') {
+        await stopRequests(root);
+        if (existsSync(join(channelDir(root), 'crew.db'))) decide(root, { action: 'cancel' });
+        // An agent already on the job hears it from the videos folder's queue, the one it waits on.
+        if (hosted && (await presence(dirname(root))).state !== 'offline') await ask(dirname(root), { at: 0, element: basename(root), message: `The person pressed Stop on video “${basename(root)}”. Change nothing more in it, and wait for the next job.` });
+        emit({ type: 'inbox' });
+        return json(res, 200, {});
+      }
       if (path === '/api/ask') {
-        const message = String(data.message ?? '').trim().slice(0, 4000);
+        const message = String(data.message ?? '').trim().slice(0, PROMPT_LIMIT);
         if (!message) throw new Error('empty request');
         const attached = await references(root);
         const asked = { message, element: data.element || undefined, file: data.file || undefined, at: Number(data.at) || 0 };
@@ -585,7 +594,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
         if (!hosted) throw new Error('open this project from the homepage to send it to your agent');
         if (!(await library()).some((f) => f.kind === 'video')) throw new Error('add a video clip to the library first');
         const passes = (Array.isArray(data.passes) ? data.passes : []).filter((p: unknown) => (PASSES as readonly unknown[]).includes(p));
-        await queueEdit(dirname(root), basename(root), await projectStyle(root), { brief: String(data.brief ?? '').slice(0, 4000), passes });
+        await queueEdit(dirname(root), basename(root), await projectStyle(root), { brief: String(data.brief ?? '').slice(0, PROMPT_LIMIT), passes });
         emit({ type: 'inbox' });
         return json(res, 200, {});
       }

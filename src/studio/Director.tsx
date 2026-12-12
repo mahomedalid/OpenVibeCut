@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { clipName } from './plain.ts';
 import type { Effect } from '../effects/catalogue.ts';
-import { command, EffectMenu, matching } from './EffectMenu.tsx';
+import { EffectMenu, matching, matchingSkills, SkillMenu } from './EffectMenu.tsx';
+import { slashAt, type Skill } from '../core/skills.ts';
 import type { Profile, Still } from './effectsLab.ts';
-import { find, label, upload, type Entry, type Model } from './api.ts';
+import { find, label, post, upload, type Entry, type Model } from './api.ts';
 import { AgentChat } from './AgentChat.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { online, usePoll, type Agent } from './StudyView.tsx';
+import { PROMPT_LIMIT } from '../core/limits.ts';
 
 type Pass = 'cuts' | 'captions' | 'camera' | 'motion' | 'sound';
 export type Tab = 'chat' | 'edit';
@@ -47,22 +49,51 @@ export function Director(props: Props) {
   const name = !found ? '' : found.element ? label(found.panel, selected!) : clipName(model, found.panel, found.clip);
   const [active, setActive] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
-  const menu = message.startsWith('/');
-  const typed = command(message);
-  const choices = menu ? matching(typed) : [];
+  // The "/" being typed can be anywhere in the message, so it is read from where the caret is.
+  const [caret, setCaret] = useState(0);
+  const [dismissed, setDismissed] = useState(-1);
+  const typed = slashAt(message, caret);
+  // Whether the command is the whole message: then picking an effect adds it at once, otherwise it joins the sentence.
+  const alone = !!typed && !message.slice(0, typed.start).trim() && !message.slice(typed.end).trim();
+  const skills = typed && !typed.scope ? matchingSkills(typed.query) : [];
+  const choices = typed && !skills.length ? matching(typed) : [];
+  const menu = !!typed && typed.start !== dismissed && (alone || skills.length > 0 || choices.length > 0);
+  const fx = menu && !skills.length;
+  const count = skills.length || choices.length;
+  const at = Math.max(0, Math.min(active, count - 1));
   // The colour picked for backgrounds, kept while the menu is open; none means each keeps its own.
   const [colour, setColour] = useState<string | null>(null);
   useEffect(() => { if (!menu) setColour(null); }, [menu]);
-  const chosen = choices[Math.min(active, choices.length - 1)] ?? null;
+  useEffect(() => { if (!typed) setDismissed(-1); }, [!typed]);
+  const chosen = fx ? choices[at] ?? null : null;
   const tint = chosen?.group === 'Backgrounds' ? colour : null;
-  useEffect(() => { props.onPreview(menu ? chosen : null, tint); }, [menu, chosen?.id, tint]);
+  useEffect(() => { props.onPreview(chosen, tint); }, [chosen?.id, tint]);
   useEffect(() => () => props.onPreview(null), []);
-  useEffect(() => { if (props.slash) { setMessage('/'); setActive(0); field.current?.focus(); } }, [props.slash]);
-  const pickEffect = (effect: Effect) => { setMessage(''); props.onEffect(effect, effect.group === 'Backgrounds' ? colour : null); field.current?.blur(); };
-  const send = () => { if (message.trim()) { props.onAsk(message.trim()); setMessage(''); props.onTab('chat'); } };
+  /** Puts text in place of start..end and leaves the caret after it. */
+  const write = (text: string, start: number, end: number) => {
+    const before = message.slice(0, start), space = before && !/\s$/.test(before) ? ' ' : '';
+    const next = before + space + text + message.slice(end), to = before.length + space.length + text.length;
+    setMessage(next); setCaret(to); setActive(0); setDismissed(-1);
+    requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(to, to); });
+  };
+  /** Opens the menu on a command, replacing the one being typed or adding it where the caret is. */
+  const open = (scope: 'efx' | 'bg' | null) => write(scope ? `/${scope} ` : '/', typed?.start ?? caret, typed?.end ?? caret);
+  useEffect(() => { if (props.slash) open(null); }, [props.slash]);
+  const pickSkill = (skill: Skill) => write(`/${skill.command} `, typed!.start, typed!.end);
+  const pickEffect = (effect: Effect) => {
+    const wanted = effect.group === 'Backgrounds' ? colour : null;
+    if (!alone) return write(`/${effect.group === 'Backgrounds' ? 'bg' : 'efx'}:${effect.id}${wanted ? `:${wanted}` : ''} `, typed!.start, typed!.end);
+    setMessage(''); setCaret(0); props.onEffect(effect, wanted); field.current?.blur();
+  };
+  const pick = () => { if (skills.length) pickSkill(skills[at]); else if (chosen) pickEffect(chosen); };
+  const send = () => { if (message.trim()) { props.onAsk(message.trim()); setMessage(''); setCaret(0); props.onTab('chat'); } };
   // A question waiting in the conversation is flagged while the person is under Edit.
   const asking = /^ask:/i.test(model.presence.step ?? '');
   const step = model.presence.step?.replace(/^ask:\s*([^|]*).*$/is, 'Asking you: $1');
+  // A message nobody has taken yet. After a while the person is told what to do about it.
+  const pending = model.asked.filter((r) => !r.picked && r.time > (model.stopped ?? 0));
+  const unheard = pending.length > 0 && agent?.state !== 'listening' && Date.now() - pending[0].time > 15_000;
+  const stop = () => void post('/api/stop').catch((e) => props.fail(e.message));
   const passList = passes(model);
   const passesDone = passList.filter((p) => p.count > 0).length;
 
@@ -78,10 +109,13 @@ export function Director(props: Props) {
       }}>
         {([['chat', 'Chat', asking && props.tab !== 'chat'], ['edit', 'Edit', !!found]] as const).map(([id, title, dot]) => <button type="button" role="tab" key={id} data-tab={id} tabIndex={props.tab === id ? 0 : -1} aria-selected={props.tab === id} onClick={() => props.onTab(id)}><Icon name={id === "chat" ? "sparkles" : "view"} />{title}{dot && <i aria-hidden="true" />}</button>)}
       </div>
-      {props.tab === "chat" && (working || !connected) && <div className="under" data-connection={props.tab === 'chat' ? (working ? 'working' : connected ? 'on' : 'off') : undefined}>
-        <span className="under__label">{working && step ? step : working ? `${model.presence.agent ?? 'Agent'} is editing` : connected ? `Listening · ${model.presence.agent ?? agent?.agent ?? 'Agent'}` : 'Agent disconnected'}</span>
-        {props.tab === 'chat' && working ? <i className="spin" /> : props.tab === 'chat' && !connected && !working ? <button type="button" className="connect-now" onClick={props.onConnect}>Connect</button> : null}
+      {props.tab === "chat" && <div className="under" role="status" data-connection={working ? 'working' : connected ? 'on' : 'off'}>
+        <span className="under__label">{working && step ? step : working ? `${model.presence.agent ?? 'Agent'} is editing` : connected ? `Listening · ${model.presence.agent ?? agent?.agent ?? 'Agent'}` : 'Agent disconnected'}{pending.length > 0 && ` · ${pending.length} queued`}</span>
+        {working && <i className="spin" />}
+        {!working && !connected && <button type="button" className="connect-now" onClick={props.onConnect}>Connect</button>}
+        {(working || asking || pending.length > 0) && <button type="button" className="link stop-job" onClick={stop}>Stop</button>}
       </div>}
+      {props.tab === "chat" && unheard && agent && <p className="unheard" role="alert">{agent.state === 'working' ? 'Waiting behind the current job. If your agent has stopped, send it this:' : 'Your agent is not watching, so this is still queued. Send it this:'} <code>{agent.connect}</code></p>}
       {props.tab === 'edit' ? (found && props.settings ? <div className="adjust">{props.settings}</div> : model.motionProject ? (
         <div className="edit-lab">
           <h2 className="edit-lab__title">Motion graphics</h2>
@@ -130,26 +164,31 @@ export function Director(props: Props) {
           live={{ working }}
         />
       )}
-      {menu && <EffectMenu list={choices} active={Math.min(active, choices.length - 1)} still={props.still} cutting={props.cutting} profile={props.profile} photo={props.photo} pinned={props.pinned} scope={typed.scope} colour={colour} onColour={setColour} onScope={(s) => { setMessage(`/${s} `); setActive(0); field.current?.focus(); }} onHover={setActive} onPick={pickEffect} onClearPin={props.onClearPin} />}
+      {menu && (skills.length ? <SkillMenu list={skills} active={at} onScope={open} onHover={setActive} onPick={pickSkill} />
+        : <EffectMenu list={choices} active={at} still={props.still} cutting={props.cutting} profile={props.profile} photo={props.photo} pinned={props.pinned} scope={typed!.scope} colour={colour} onColour={setColour} onScope={open} onHover={setActive} onPick={pickEffect} onClearPin={props.onClearPin} />)}
       {props.tab === "edit" && !menu ? <button type="button" className="edit-chat-link" onClick={() => { props.onTab("chat"); requestAnimationFrame(() => field.current?.focus()); }}>
         <Icon name="sparkles" />{found ? "Ask about this selection" : "Ask the agent"}<Icon name="next" />
       </button> : <>{!menu && <div className="asks">
-        {([['efx', 'Effects'], ['bg', 'Backgrounds']] as const).map(([scope, name]) => <button key={scope} type="button" onClick={() => { setMessage(`/${scope} `); setActive(0); field.current?.focus(); }}><b>/{scope}</b> {name}</button>)}
+        {([[null, '', 'Skills'], ['efx', 'efx', 'Effects'], ['bg', 'bg', 'Backgrounds']] as const).map(([scope, word, name]) => <button key={name} type="button" onClick={() => open(scope)}><b>/{word}</b> {name}</button>)}
       </div>}<div className="askbox">
         {found && <div className="context">
           <span className="about" title={name}>About {name}</span>
           <button type="button" className="icon-button" aria-label="Clear selection" onClick={props.onClear}><Icon name="close" /></button>
         </div>}
-        <textarea ref={field} id="ask-field" rows={2} aria-label="Ask for a change, /efx for effects or /bg for backgrounds" placeholder={found ? 'Ask about this, /efx or /bg' : 'Ask for a change, /efx or /bg'} value={message} onChange={(e) => { setMessage(e.target.value); setActive(0); }}
+        <textarea ref={field} id="ask-field" rows={2} maxLength={PROMPT_LIMIT} aria-label="Ask for a change. Type / for skills, effects and backgrounds" placeholder={found ? 'Ask about this, / for skills' : 'Ask for a change, / for skills'} value={message} onChange={(e) => { setMessage(e.target.value); setCaret(e.target.selectionStart); setActive(0); }} onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={(e) => {
             // Up and down move by a row of pictures (as many as the panel is wide), left and right by one.
             const grid = e.currentTarget.closest('.agent-panel')?.querySelector('.fx-grid');
             const row = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 2;
-            const step = { ArrowDown: row, ArrowUp: -row, ArrowRight: 1, ArrowLeft: -1 }[e.key];
-            if (menu && step) { e.preventDefault(); return setActive((a) => Math.max(0, Math.min(choices.length - 1, Math.min(a, choices.length - 1) + step))); }
-            if (menu && e.key === 'Escape') { e.preventDefault(); return setMessage(''); }
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (menu) { if (chosen) pickEffect(chosen); } else send(); }
+            // The skills are one column, so left and right stay with the text.
+            const steps: Record<string, number> = fx ? { ArrowDown: row, ArrowUp: -row, ArrowRight: 1, ArrowLeft: -1 } : { ArrowDown: 1, ArrowUp: -1 };
+            const step = steps[e.key];
+            if (menu && step) { e.preventDefault(); return setActive(Math.max(0, Math.min(count - 1, at + step))); }
+            if (menu && e.key === 'Escape') { e.preventDefault(); if (alone) { setCaret(0); return setMessage(''); } return setDismissed(typed!.start); }
+            if (menu && e.key === 'Tab' && count) { e.preventDefault(); return pick(); }
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (menu) pick(); else send(); }
           }} />
+        {message.length > PROMPT_LIMIT * 0.8 && <small className="ask-count" role="status">{message.length.toLocaleString()} / {PROMPT_LIMIT.toLocaleString()}{message.length >= PROMPT_LIMIT && ' · limit reached'}</small>}
         <div className="foot">
           <button type="button" className="icon-button" aria-label="Add a reference file" title="Add a reference for your agent" onClick={() => {
             const input = Object.assign(document.createElement('input'), { type: 'file' });

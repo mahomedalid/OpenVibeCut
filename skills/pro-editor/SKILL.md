@@ -9,7 +9,7 @@ You are the editor, not a decorator. Every cut, move and word must earn its plac
 
 ## Order of work
 
-**Start with `references/watch-then-plan.md`: watch every frame, plan, then edit.**
+**Start with `references/watch-then-plan.md`: watch every frame, plan, then edit.** Before designing anything that goes on screen, read `../taste/SKILL.md`.
 
 1. **Intent.** One sentence: who watches, where (feed, site, deck), what they should do after.
 2. **Read what exists.** `production/shotlist.md` or `production/reverse.md`, the references, the person's recent edits.
@@ -79,5 +79,6 @@ Be curious before you cut. What is this person really saying? Which line would m
 | Watching the footage and planning the edit | `references/watch-then-plan.md` |
 | More motion craft: b-roll planning, direction, easing, charts, line figures | `references/motion-skills.md` |
 | Premium talking head: a huge word behind the speaker | `references/word-behind.md` |
+| Art direction: an idea, a look, and what reads as generated | `../taste/SKILL.md` |
 | Cloning a style | `references/style.md` |
 | Taking a reference video apart and rebuilding it | `references/reverse.md` |

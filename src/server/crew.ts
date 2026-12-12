@@ -7,6 +7,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { changes, channelDir, notes, presence, requests, takeRequests, type Identity, type Presence, type Request } from './channel.ts';
 import { nameOf, seatOf } from './names.ts';
 import { mentions, namesOf, route, type Seat } from './routing.ts';
+import { skillNotes } from './skillNotes.ts';
+import { PROMPT_LIMIT } from '../core/limits.ts';
 
 // A production crew: several of the user's own agents share one task board. SQLite makes claiming atomic.
 export const ROLES = ['writer', 'director', 'builder', 'editor', 'critic'] as const;
@@ -115,7 +117,7 @@ export async function startProduction(root: string, brief: string, chosen: reado
   atomic(root, (db) => {
     if (all(db).some((t) => !['done', 'cancelled'].includes(t.status))) throw new Error('a production is already running; cancel it first');
     db.exec("DELETE FROM tasks WHERE request = 0 OR status IN ('done', 'cancelled'); DELETE FROM messages;");
-    db.prepare("INSERT OR REPLACE INTO meta VALUES ('brief', ?)").run(brief.trim().slice(0, 4000));
+    db.prepare("INSERT OR REPLACE INTO meta VALUES ('brief', ?)").run(brief.trim().slice(0, PROMPT_LIMIT));
     log(db, 'person', `started a production: ${brief.trim()}`);
     let before: number[] = [];
     const step = (role: Role, title: string, owns: string[], gate = false) => insert(db, { role, title, brief, files: owns, depends: before, gate });
@@ -135,7 +137,7 @@ export async function revise(root: string, change: string) {
     if (all(db).some((t) => !['done', 'cancelled'].includes(t.status))) throw new Error('a production is already running; cancel it first');
     db.exec("DELETE FROM tasks WHERE status = 'cancelled'");
     log(db, 'person', `asked for changes: ${change.trim()}`);
-    insert(db, { role: 'editor', title: 'Apply your changes', brief: change.trim().slice(0, 4000), files, depends: [] });
+    insert(db, { role: 'editor', title: 'Apply your changes', brief: change.trim().slice(0, PROMPT_LIMIT), files, depends: [] });
   });
 }
 
@@ -180,7 +182,7 @@ export async function request(root: string, r: { message: string; file?: string;
     const files = r.file && scenes.includes(r.file) ? [r.file] : scenes;
     const about = r.element ? `\nAbout element ${r.element} in ${r.file} at ${r.at ?? 0}s.` : '';
     const title = `Your request: ${r.message.replace(/\s+/g, ' ').slice(0, 80)}`;
-    const id = insert(db, { role: to.role as Role, title, brief: `${r.message.slice(0, 3800)}${about}`, files, depends: [] });
+    const id = insert(db, { role: to.role as Role, title, brief: `${r.message.slice(0, PROMPT_LIMIT)}${about}${skillNotes(resolve(root), r.message)}`, files, depends: [] });
     db.prepare('UPDATE tasks SET request = 1, target = ?, created = ? WHERE id = ?').run(to.target, Date.now(), id);
     const doer = to.target ? nameOf(to.target) : `any ${to.role}`;
     log(db, 'person', `asked ${doer}: ${r.message}`);

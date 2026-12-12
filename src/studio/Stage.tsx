@@ -14,6 +14,8 @@ export interface StageHandle {
   play(t: number): void;
   pause(): void;
   time(): number | undefined;
+  /** Where an element is on the screen now, if it is showing. */
+  rect(id: string): DOMRect | undefined;
   preview(id: string, style: Record<string, string>): void;
   /** Repaints a background in another colour at once, ahead of it being saved. */
   recolour(id: string, colour: string | null): void;
@@ -88,6 +90,10 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
     play: (t) => { const p = player(); p?.seek(t); p?.play(); void video.current?.play().catch(() => {}); },
     pause: () => { player()?.pause(); video.current?.pause(); },
     time: () => player()?.getTime?.(),
+    rect: (id) => {
+      const box = boxOf(id), on = area.current?.querySelector('.overlay')?.getBoundingClientRect();
+      return box && on ? new DOMRect(on.left + box.x, on.top + box.y, box.w, box.h) : undefined;
+    },
     recolour: (id, colour) => {
       const clip = doc()?.getElementById(id), view = doc()?.defaultView;
       if (!clip || !view) return;
@@ -268,11 +274,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
           {flashing.map(([id, b]) => (
             <div key={id} className="agent-box" style={{ left: b!.x, top: b!.y, width: b!.w, height: b!.h }}><span className="tag">agent edited {id}</span></div>
           ))}
-          {live && <div className={`agent-live${liveBox ? '' : ' idle'}`} style={liveBox ? { left: liveBox.x, top: liveBox.y, width: liveBox.w, height: liveBox.h } : undefined} aria-live="polite">
-            <svg className="pointer" viewBox="0 0 16 16"><path d="M1 1l5 14 2.2-5.8L14 7z" /></svg>
-            <span className="label"><b>{live.name}</b>{live.step ? ` ${live.step}` : ' is working'}</span>
-          </div>}
-          {!live && flashing[0] && <svg className="cursor" style={{ left: flashing[0][1]!.x + flashing[0][1]!.w, top: flashing[0][1]!.y + flashing[0][1]!.h }} viewBox="0 0 16 16"><path d="M1 1l5 14 2.2-5.8L14 7z" /></svg>}
+          {liveBox && <div className="agent-live" style={{ left: liveBox.x, top: liveBox.y, width: liveBox.w, height: liveBox.h }} />}
         </div>
       </div>
     </div>

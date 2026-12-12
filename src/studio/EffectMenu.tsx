@@ -2,13 +2,9 @@ import { useEffect, useRef } from 'react';
 import { EFFECTS, type Effect, type Group } from '../effects/catalogue.ts';
 import { around, loadWorld, ownColour, sample, type Profile, type Still } from './effectsLab.ts';
 import { Swatches } from './Swatches.tsx';
+import { SKILLS, type Skill } from '../core/skills.ts';
 
 export type Scope = 'efx' | 'bg' | null;
-/** What was typed: "/efx name" looks through effects, "/bg name" through backgrounds, "/name" through both. */
-export function command(message: string): { scope: Scope; query: string } {
-  const named = /^\/\s*(efx|bg)(?:\s+(.*))?$/is.exec(message);
-  return named ? { scope: named[1].toLowerCase() as Scope, query: named[2] ?? '' } : { scope: null, query: message.slice(1) };
-}
 /** The ones whose name, group or description holds what was typed; names that match come first. */
 export function matching({ scope, query }: { scope: Scope; query: string }) {
   const q = query.trim().toLowerCase();
@@ -16,6 +12,32 @@ export function matching({ scope, query }: { scope: Scope; query: string }) {
   // Kept in their groups, which is the order the menu moves through.
   const rank = (e: Effect) => (q && e.name.toLowerCase().startsWith(q) ? 0 : 1);
   return found.sort((a, b) => (a.group === b.group ? rank(a) - rank(b) : 0));
+}
+
+/** Skills with a command, matched by the command or the name. */
+export const matchingSkills = (query: string) => SKILLS.filter((s) => s.command && `${s.command} ${s.name}`.toLowerCase().includes(query.trim().toLowerCase()));
+
+const TABS = [['', 'Skills'], ['efx', 'Effects'], ['bg', 'Backgrounds']] as const;
+function Tabs({ on, onScope }: { on: '' | 'efx' | 'bg'; onScope(scope: Scope): void }) {
+  return <div className="segmented">{TABS.map(([id, name]) => <button type="button" key={id} className={on === id ? 'on' : ''} title={`/${id}`} onMouseDown={(ev) => ev.preventDefault()} onClick={() => onScope(id || null)}>{name}</button>)}</div>;
+}
+
+/** The "/" menu before an effect is asked for: the skills, one line each. */
+export function SkillMenu({ list, active, onScope, onHover, onPick }: { list: Skill[]; active: number; onScope(scope: Scope): void; onHover(i: number): void; onPick(s: Skill): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [active]);
+  return (
+    <div className="fx-menu">
+      <header className="ph"><Tabs on="" onScope={onScope} /></header>
+      <div className="fx-list" role="listbox" aria-label="Skills" ref={box}>
+        {list.map((s, i) => (
+          <button type="button" key={s.command} className="skill-row" role="option" aria-selected={i === active} onMouseDown={(ev) => ev.preventDefault()} onMouseMove={() => i !== active && onHover(i)} onClick={() => onPick(s)}>
+            <b>/{s.command}</b><span>{s.does}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** The effect on your own frame. */
@@ -59,7 +81,7 @@ export function EffectMenu({ list, active, still, cutting, profile, photo, pinne
   return (
     <div className="fx-menu">
       <header className="ph">
-        <div className="segmented">{([['efx', 'Effects'], ['bg', 'Backgrounds']] as const).map(([id, name]) => <button type="button" key={id} className={scope === id ? 'on' : ''} title={`/${id}`} onMouseDown={(ev) => ev.preventDefault()} onClick={() => onScope(id)}>{name}</button>)}</div>
+        <Tabs on={scope ?? 'efx'} onScope={onScope} />
         <small>{chosen?.group === 'Backgrounds' ? '' : pinned ? <button type="button" className="link" onClick={onClearPin}>Reset position</button> : 'Click video to place'}</small>
       </header>
       {chosen?.group === 'Backgrounds' && <Swatches value={colour} own={ownColour(chosen.id)} onPick={onColour} onDraft={onColour} />}

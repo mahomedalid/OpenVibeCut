@@ -5,6 +5,7 @@ import { slugOf } from './format.ts';
 import { Icon } from './icons.tsx';
 import { isVideo, remakeVideo } from './Remake.tsx';
 import { StyleThumb } from './StyleShow.tsx';
+import { PROMPT_LIMIT } from '../core/limits.ts';
 
 interface Props { taken: string[]; cloned: ReturnType<typeof useStyles>; style: string; onStyle(id: string): void; onStyles(): void; fail(message: string): void }
 
@@ -43,7 +44,7 @@ export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props)
   // A clone takes its length, shape and scenes from the video being copied.
   const clone = motion && film === 'Clone a video';
   const source = files.find((f) => f.video);
-  const short = clone ? !source : motion && !productUrl.trim() && !files.length && !ask.trim();
+  const short = clone ? !source : motion && !productUrl.trim() && !ask.trim();
   let n = 1;
   while (taken.includes(`untitled-${n}`)) n++;
 
@@ -78,7 +79,7 @@ export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props)
       // With a clip there is something to edit now; with only words, they wait for the clips.
       if (clone) { location.href = `/p/${made}/#agent`; return; }
       if (motion) await post(`/p/${made}/api/motion`, { url: productUrl, format: film, duration, brief: ask });
-      else if (files.some((f) => f.video)) await post(`/p/${made}/api/edit`, { passes: [], brief: ask });
+      else if (ask.trim() && files.some((f) => f.video)) await post(`/p/${made}/api/edit`, { passes: [], brief: ask });
       else if (ask.trim()) await post(`/p/${made}/api/ask`, { message: ask, at: 0 });
       location.href = `/p/${made}/`;
     } catch (error) { setBusy(''); fail(`${(error as Error).message}${made ? `. The video was made as ${made}: open it below.` : ''}`); }
@@ -107,7 +108,7 @@ export function Create({ taken, cloned, style, onStyle, onStyles, fail }: Props)
           </div>
         </div>}
         <label className="composer__label composer__brief-label" htmlFor="video-ask">{clone ? 'What should the clone be about?' : 'What should your agent make?'}</label>
-        <textarea ref={askInput} id="video-ask" aria-label="Tell your agent" rows={2} maxLength={4000} placeholder={clone ? "Your product, brand and the words to use. Optional." : motion ? "Audience, key feature, tone, or call to action…" : "Describe the edit, pacing, captions or story you want…"} value={ask} onChange={(e) => setAsk(e.target.value)} />
+        <textarea ref={askInput} id="video-ask" aria-label="Tell your agent" rows={2} maxLength={PROMPT_LIMIT} placeholder={clone ? "Your product, brand and the words to use. Optional." : motion ? "Audience, key feature, tone, or call to action…" : "Describe the edit, pacing, captions or story you want…"} value={ask} onChange={(e) => setAsk(e.target.value)} />
         <div className="home-starters" role="group" aria-label="Brief suggestions">
           {(motion ? ["Show the product in action", "Lead with the customer problem", "End with a clear call to action"] : TRY).map((prompt) => <button type="button" key={prompt} onClick={() => { setAsk((current) => current.split('\n').includes(prompt) ? current : [current.trimEnd(), prompt].filter(Boolean).join('\n')); askInput.current?.focus(); }}>{prompt}</button>)}
         </div>
