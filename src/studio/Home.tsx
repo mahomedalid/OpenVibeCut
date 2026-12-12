@@ -9,6 +9,7 @@ import { Exports, Trash } from './Library.tsx';
 import { Styles, useStyles } from './CloneStyle.tsx';
 import { Create } from './Create.tsx';
 import { Sponsors } from './Sponsors.tsx';
+import { Coffee } from './Coffee.tsx';
 import { clean as cleanContext, EMPTY, type Context } from '../server/context.ts';
 import { Settings } from './Settings.tsx';
 import { HubSkeleton } from './Skeleton.tsx';
@@ -101,6 +102,7 @@ export function Home() {
         {nav.map(([v, text, icon, count]) => <button key={v} data-view={v} className={`item${view === v ? ' on' : ''}`} title={folded ? text : undefined} aria-label={text} onClick={() => go(v)}><Icon name={icon} /><span>{text}</span>{count > 0 && <small>{count}</small>}</button>)}
         <span className="gap" />
         <ThemeMenu row />
+        <Coffee place="rail" />
         <button data-view="settings" className={`profile${view === 'settings' ? ' on' : ''}`} title={`Settings. Projects are kept in ${data.folder}`} onClick={() => go('settings')}>
           <span className="avatar" aria-hidden>{mark ? mark[0].toUpperCase() : <Icon name="person" />}{avatarFile && <img src={`/api/brand/file/${encodeURIComponent(avatarFile)}`} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}</span>
           <span className="who"><b>{mark || 'Set up profile'}</b><small>{mark ? (identity.mode === 'brand' ? 'Brand' : 'Creator') : 'Settings'}</small></span>

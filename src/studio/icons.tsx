@@ -3,7 +3,7 @@ import {
   File01Icon, Video01Icon,
   Settings01Icon, Mic01Icon, AudioWave01Icon, SpellCheckIcon, ClosedCaptionIcon, Scissor01Icon, HardDriveIcon, FolderOpenIcon, InformationCircleIcon, UserCircleIcon, PaintBoardIcon, BookOpen01Icon,
   TextAlignLeftIcon, TextAlignCenterIcon, TextAlignRightIcon, SwatchBookIcon,
-  Camera01Icon, SparklesIcon, NextIcon, MinusSignIcon, Clock01Icon, MagicWand01Icon, FullScreenIcon, MinimizeScreenIcon,
+  Coffee02Icon, Camera01Icon, SparklesIcon, NextIcon, MinusSignIcon, Clock01Icon, MagicWand01Icon, FullScreenIcon, MinimizeScreenIcon,
   Globe02Icon, CpuIcon, Link01Icon, UserGroupIcon, Alert02Icon,
   PanelRightOpenIcon, PanelLeftCloseIcon, Sun03Icon, Moon02Icon, ComputerIcon,
 } from '@hugeicons/core-free-icons';
@@ -72,6 +72,7 @@ const ICONS = {
   styles: SwatchBookIcon,
   camera: Camera01Icon,
   sparkles: SparklesIcon,
+  coffee: Coffee02Icon,
   end: NextIcon,
   minus: MinusSignIcon,
   full: FullScreenIcon,

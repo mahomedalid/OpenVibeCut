@@ -527,3 +527,4 @@
 .ed .popover.agent-popover { width: 388px; padding: 6px; border-radius: 18px; gap: 0; }
 .ed .agent-popover .agent-link { margin: 0; padding: 14px; background: none; }
 .ed .top .popover { max-height: calc(100vh - 64px); overflow: auto; }
+.top a.icon-button.coffee { display: inline-grid; place-items: center; text-decoration: none; color: var(--muted); } .top a.icon-button.coffee:hover { color: var(--accent); }

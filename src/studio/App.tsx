@@ -1,6 +1,7 @@
 import { ThemeMenu } from './theme.tsx';
 import { Select } from './Select.tsx';
 import { Premium } from './Sponsors.tsx';
+import { Coffee } from './Coffee.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { find, post, upload, url, type Clip, type Entry, type Model, type Op, type Panel, agentName } from './api.ts';
 import { Icon, Mark } from './icons.tsx';
@@ -356,6 +357,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
           <button type="button" className={`agent-pill${online ? ' on' : linked ? ' off' : ''}`} id="agent-menu" aria-expanded={menu === 'agent'} onClick={() => setMenu(menu === 'agent' ? null : 'agent')}><i />{online ? `${model.presence.agent ?? linked?.agent ?? 'Agent'} connected` : 'Connect agent'}</button>
           {menu === 'agent' && <div className="popover wide agent-popover" role="dialog" aria-label="Connect your agent">{linked ? <AgentLink agent={linked} note="It edits the video for you." /> : <p>{agentName(model.presence)}</p>}</div>}
         </div>
+        <Coffee place="bar" />
         <button className="icon-button" aria-label="Undo" title="Undo (⌘Z)" onClick={() => run(() => post('/api/undo'), 'undone')} disabled={!model.canUndo}><Icon name="undo" /></button>
         <button className="icon-button" aria-label="Redo" title="Redo (⇧⌘Z)" onClick={() => run(() => post('/api/redo'), 'redone')} disabled={!model.canRedo}><Icon name="redo" /></button>
         <div className="menu">
