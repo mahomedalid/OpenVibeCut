@@ -24,6 +24,6 @@ test('commands and effect tags become notes for the agent', () => {
   const message = 'use /taste, then /bg:nope and /efx:tr-whip at the cut, not /Users/me or /efx';
   assert.deepEqual(tags(message).skills.map((s) => s.command), ['taste']);
   assert.deepEqual(tags(message).effects, [{ id: 'tr-whip', colour: undefined }]);
-  assert.match(skillNotes('/p', message), /skills\/taste\/SKILL\.md[\s\S]*--add tr-whip/);
+  assert.match(skillNotes('/p', message), /skills[\\/]taste[\\/]SKILL\.md[\s\S]*--add tr-whip/);
   assert.equal(skillNotes('/p', 'make it faster'), '');
 });
