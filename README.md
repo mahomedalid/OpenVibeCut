@@ -116,4 +116,4 @@ OpenVibeCut is free. If it saves you time, you can [buy me a coffee](https://buy
 
 ## License
 
-OpenVibeCut is open source under the [GNU AGPL-3.0](LICENSE). Use it for anything, including paid client work, and keep everything you make with it. If you distribute a modified version, or run one as a service for others, you must publish your source under the same licence. The name "OpenVibeCut" and its logo are not covered by the licence; see [CONTRIBUTING.md](CONTRIBUTING.md).
+OpenVibeCut is open source under the [GNU AGPL-3.0](LICENSE). Use it for anything, including paid client work, and keep everything you make with it. If you distribute a modified version, or run one as a service for others, you must publish your source under the same licence. If you build on OpenVibeCut, you must also keep the credit described in [NOTICE.md](NOTICE.md); videos you make need no credit. The name "OpenVibeCut" and its logo are not covered by the licence; see [CONTRIBUTING.md](CONTRIBUTING.md).

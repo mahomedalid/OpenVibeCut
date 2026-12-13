@@ -59,7 +59,7 @@ Please report security problems privately to the maintainers through openvibecut
 
 ## Licence of your contribution
 
-OpenVibeCut uses the [GNU AGPL-3.0](LICENSE). By sending a pull request you confirm that you wrote it or have the right to share it, that it is licensed under the AGPL-3.0, and that you also grant the maintainers the right to license your contribution under other terms, for example a commercial licence for companies that can't use the AGPL. You keep your copyright.
+OpenVibeCut uses the [GNU AGPL-3.0](LICENSE). By sending a pull request you confirm that you wrote it or have the right to share it, that it is licensed under the AGPL-3.0 with the additional terms in [NOTICE.md](NOTICE.md), and that you also grant the maintainers the right to license your contribution under other terms, for example a commercial licence for companies that can't use the AGPL. You keep your copyright.
 
 ## Sponsors
 
@@ -71,4 +71,4 @@ Sponsors keep OpenVibeCut free. Pull requests that remove, hide, shrink, cover, 
 
 ## Using OpenVibeCut for paid work
 
-Allowed. Freelancers, agencies and companies can make videos for clients and keep everything they make. If you distribute a modified version, or host one as a service for others, the AGPL-3.0 requires you to publish your source under the same licence. If you need other terms, ask through openvibecut.com.
+Allowed. Freelancers, agencies and companies can make videos for clients and keep everything they make. If you distribute a modified version, or host one as a service for others, the AGPL-3.0 requires you to publish your source under the same licence and keep the credit in [NOTICE.md](NOTICE.md). If you need other terms, ask through openvibecut.com.
