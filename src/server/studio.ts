@@ -112,7 +112,7 @@ function touched(previous: string, next: string) {
 }
 
 const hasSound = (file: string) => new Promise<boolean>((done) => {
-  const probe = spawn(require('ffprobe-static').path, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file], { windowsHide: true });
+  const probe = spawn(require('@ffprobe-installer/ffprobe').path, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file], { windowsHide: true });
   let out = '';
   probe.stdout.on('data', (d) => { out += d; });
   probe.on('error', () => done(false));
@@ -410,7 +410,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
     const child = spawn(process.execPath, [join(ROOT, 'node_modules/hyperframes/bin/hyperframes.mjs'), 'render', '-o', output, '--fps', String(format === 'gif' ? 24 : fps), '--quality', quality, '--format', format, ...resolution], {
       cwd: root,
       windowsHide: true,
-      env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: require('ffprobe-static').path },
+      env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: require('@ffprobe-installer/ffprobe').path },
     });
     let tail = '';
     const read = (data: Buffer) => {
