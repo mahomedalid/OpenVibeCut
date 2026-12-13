@@ -24,6 +24,8 @@ import { clean as cleanCaptions, TEMPLATES, withLook } from './captionConfig.ts'
 import * as looks from './captionTemplates.ts';
 import { clear as clearCaptions, generate as generateCaptions, overview as captionOverview, restyle, current as currentCaptions, dressSome, light as lightCaptions, writeEngine as writeCaptions } from './subtitles.ts';
 import { PROMPT_LIMIT } from '../core/limits.ts';
+import { FFPROBE, HYPERFRAMES } from './exec.ts';
+import { CLI } from './pkg.ts';
 
 // Studio: our editor for HTML (HyperFrames) compositions. Agents edit the files; this shows it live.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -112,7 +114,7 @@ function touched(previous: string, next: string) {
 }
 
 const hasSound = (file: string) => new Promise<boolean>((done) => {
-  const probe = spawn(require('@ffprobe-installer/ffprobe').path, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file], { windowsHide: true });
+  const probe = spawn(FFPROBE, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file], { windowsHide: true });
   let out = '';
   probe.stdout.on('data', (d) => { out += d; });
   probe.on('error', () => done(false));
@@ -407,10 +409,10 @@ export async function openStudio(directory: string, reference?: string, hosted =
     const resolution = preset ? ['--resolution', preset] : [];
     rendering = true;
     const output = `renders/export-${Date.now()}.${format}`;
-    const child = spawn(process.execPath, [join(ROOT, 'node_modules/hyperframes/bin/hyperframes.mjs'), 'render', '-o', output, '--fps', String(format === 'gif' ? 24 : fps), '--quality', quality, '--format', format, ...resolution], {
+    const child = spawn(process.execPath, [HYPERFRAMES, 'render', '-o', output, '--fps', String(format === 'gif' ? 24 : fps), '--quality', quality, '--format', format, ...resolution], {
       cwd: root,
       windowsHide: true,
-      env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: require('@ffprobe-installer/ffprobe').path },
+      env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: FFPROBE },
     });
     let tail = '';
     const read = (data: Buffer) => {
@@ -446,7 +448,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
         library: await library(await written()), style: await projectStyle(root).then((s) => (s ? { id: s.id, name: s.name, recipe: s.recipe ?? null } : null)),
         history: history.map(publicEntry), canUndo: history.some((e) => !e.undone), canRedo: redoable.length > 0,
         asked: await asked(), stopped: (await stopped(root))?.at, notes: (await notes(root)).slice(-50), waiting: (await requests(root)).length - (await readCount(root)),
-        presence: await current(), crew: await crew(root), cli: fileURLToPath(new URL('../cli.ts', import.meta.url)), name: basename(root), title: await titleOf(root), directory: root,
+        presence: await current(), crew: await crew(root), cli: CLI, name: basename(root), title: await titleOf(root), directory: root,
       });
     }
     if (path === '/api/events') {

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Recipe, Style } from '../server/styles.ts';
 import { post } from './api.ts';
 
-export interface Agent { state: 'offline' | 'listening' | 'working' | 'quiet'; agent?: string; step?: string; waiting: number; connect: string }
+export interface Agent { state: 'offline' | 'listening' | 'working' | 'quiet'; agent?: string; step?: string; waiting: number; connect: string; choices: { name: string; text: string; added: boolean }[]; install: string }
 interface Study { style: Style; expected: number; videos: { file: string; seconds?: number; cuts?: number; shot?: number }[]; steps: { time: number; message: string; agent?: string }[]; agent: Agent }
 
 /** Asks again and again while the page is open, so work done elsewhere shows up by itself. */
@@ -33,18 +33,33 @@ const ago = (t: number) => { const n = Math.max(0, Math.round((Date.now() - t) /
 /** Whether an agent is there to do the looking, and how to bring one if not. */
 export function AgentLink({ agent: given, note }: { agent?: Agent; note?: string }) {
   const fetched = usePoll<Agent>('/api/agent', 2000), agent = given ?? fetched;
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState('');
+  const [tab, setTab] = useState(() => localStorage.getItem('agent') ?? 'Claude Code');
   if (!agent) return null;
   if (online(agent)) return <p className="agent-link on" role="status"><i />{agent.agent ?? 'Your agent'} is connected{agent.state === 'working' ? ' and working' : ''}.</p>;
+  const choice = agent.choices.find((c) => c.name === tab) ?? agent.choices[0];
+  const other = choice.name === 'Other';
+  const pick = (name: string) => { setTab(name); setCopied(''); localStorage.setItem('agent', name); };
+  const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => setCopied(text));
   return (
     <div className="agent-link off">
       <div className="agent-link__head">
         <Mark />
         <div><h3>Connect your agent</h3><p>{note ?? 'Your agent does the watching and the editing.'}</p></div>
       </div>
-      <p className="agent-link__how">Paste this into Claude Code or Codex and leave it running.</p>
-      <pre>{agent.connect}</pre>
-      <button type="button" className="agent-link__copy" onClick={() => void navigator.clipboard.writeText(agent.connect).then(() => setCopied(true))}><Icon name={copied ? 'check' : 'copy'} />{copied ? 'Copied. Now paste it in your agent' : 'Copy prompt'}</button>
+      <div className="segmented" role="tablist" aria-label="Your agent">{agent.choices.map((c) => <button type="button" role="tab" key={c.name} aria-selected={c === choice} className={c === choice ? 'on' : ''} onClick={() => pick(c.name)}>{c.name}</button>)}</div>
+      {!choice.added && <>
+        <p className="agent-link__how">The command is not added to {choice.name} yet. Run this once in a terminal, then restart {choice.name}.</p>
+        <pre>{agent.install}</pre>
+        <button type="button" className="ghost" onClick={() => copy(agent.install)}><Icon name={copied === agent.install ? 'check' : 'copy'} />{copied === agent.install ? 'Copied' : 'Copy setup command'}</button>
+      </>}
+      <ol className="agent-link__steps">
+        <li>{other ? 'Open your agent on this computer. It must be able to run commands.' : `Open ${choice.name} on this computer.`}</li>
+        <li>{other ? 'Paste this prompt and send it.' : 'Type this command and send it.'}</li>
+        <li>Leave it running. Your requests from here reach it.</li>
+      </ol>
+      <pre>{choice.text}</pre>
+      <button type="button" className="agent-link__copy" onClick={() => copy(choice.text)}><Icon name={copied === choice.text ? 'check' : 'copy'} />{copied === choice.text ? 'Copied. Now paste it in your agent' : other ? 'Copy prompt' : 'Copy command'}</button>
       <p className="agent-link__wait" role="status"><i />Waiting for your agent{agent.waiting > 0 && ` · ${agent.waiting} job${agent.waiting > 1 ? 's' : ''} queued`}</p>
     </div>
   );

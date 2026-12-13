@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { tags } from '../core/skills.ts';
+import { CLI } from './pkg.ts';
 
 const path = (file: string) => fileURLToPath(new URL(`../../${file}`, import.meta.url));
-const CLI = path('src/cli.ts');
 
 /** What the agent needs to act on the "/" commands in a message; empty when there are none. */
 export function skillNotes(root: string, message: string) {

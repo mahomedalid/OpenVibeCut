@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { dependency } from './pkg.ts';
 
 const require = createRequire(import.meta.url);
-export const HYPERFRAMES = fileURLToPath(new URL('../../node_modules/hyperframes/bin/hyperframes.mjs', import.meta.url));
+export const HYPERFRAMES = dependency('hyperframes/bin/hyperframes.mjs');
 export const FFMPEG: string = require('ffmpeg-static');
 export const FFPROBE: string = require('@ffprobe-installer/ffprobe').path;
 

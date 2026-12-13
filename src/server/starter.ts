@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { buildMotion, isMotion, MOTION, score } from './motion.ts';
 import { setAudio } from './composition.ts';
 import { build, template, type Ratio, type Shot } from './templates.ts';
+import { CLI, dependency } from './pkg.ts';
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-export const FONT = at('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
+export const FONT = dependency('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
 
 async function scaffold(root: string, files: Record<string, string | Buffer>) {
   if (existsSync(root)) throw new Error(`a project with that name already exists`);
@@ -17,7 +18,7 @@ async function scaffold(root: string, files: Record<string, string | Buffer>) {
     await writeFile(join(root, file), content);
   }
   const rules = join(root, 'AGENTS.md');
-  await writeFile(rules, (await readFile(rules, 'utf8')).replaceAll('{{CLI}}', at('../cli.ts')).replaceAll('{{SKILL}}', at('../../skills/pro-editor/SKILL.md')));
+  await writeFile(rules, (await readFile(rules, 'utf8')).replaceAll('{{CLI}}', CLI).replaceAll('{{SKILL}}', at('../../skills/pro-editor/SKILL.md')));
   return root;
 }
 

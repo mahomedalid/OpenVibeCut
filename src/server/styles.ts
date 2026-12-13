@@ -16,6 +16,7 @@ import { cleanRecipe, type Recipe } from './recipes.ts';
 export type { Recipe };
 import { habits, measureVideo, type Habits, type Measured } from './styleMeasure.ts';
 import { splitLinks } from '../core/links.ts';
+import { homedir } from 'node:os';
 
 // A style is a folder in styles/. A built-in one holds its guide and sample; a cloned one holds the videos studied,
 // what was measured, and what to do with it.
@@ -133,8 +134,10 @@ export const PRESETS: Style[] = [{
   },
 }];
 
-const STYLES = fileURLToPath(new URL('../../styles', import.meta.url));
-/** Every style, built-in and cloned, lives here. RV_STYLES points tests somewhere else. */
+const SHIPPED = fileURLToPath(new URL('../../styles', import.meta.url));
+// Updating an npm package replaces its folder, so styles cloned from an installed package are kept in the home folder.
+const STYLES = /[\\/]node_modules[\\/]/.test(SHIPPED) ? join(homedir(), '.openvibecut', 'styles') : SHIPPED;
+/** Cloned styles live here. RV_STYLES points tests somewhere else. */
 export const stylesDir = () => process.env.RV_STYLES || STYLES;
 export const folder = (id: string) => {
   if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error('no such style');

@@ -11,3 +11,4 @@ renders
 styles/*
 !styles/preset-style-*/
 styles/preset-style-*/preview.*
+lib/

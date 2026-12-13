@@ -38,6 +38,7 @@ import { assets, body, json, listen, openStudio, page, serve } from './studio.ts
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 import { within } from './server.ts';
 import { PROMPT_LIMIT } from '../core/limits.ts';
+import { CLI } from './pkg.ts';
 
 // The homepage: every video in one folder, each opened as its own studio under /p/<name>/.
 export interface Scene { name: string; start: number; duration: number }
@@ -50,7 +51,6 @@ export interface Trashed { entry: string; name: string; title?: string; time: nu
 export interface Overview { folder: string; cli: string; references: string[]; projects: ProjectCard[]; exports: Export[]; trash: Trashed[] }
 const NAME = /^[A-Za-z0-9][\w-]{0,40}$/;
 const RENDER = /^[\w][\w .()-]{0,120}\.(mp4|webm|mov|gif)$/;
-const CLI = fileURLToPath(new URL('../cli.ts', import.meta.url));
 const STARTER = fileURLToPath(new URL('../../templates/starter', import.meta.url));
 
 /** A folder name made from the first words of a brief. */
