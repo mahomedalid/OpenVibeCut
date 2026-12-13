@@ -24,7 +24,7 @@ function detail(px: Buffer, w: number, h: number, from: number, to: number) {
 async function measure(file: string, w: number, h: number, fps: number): Promise<Seen> {
   const size = w * h * 3, cuts: number[] = [], lively: [number, number][] = [];
   let held = Buffer.alloc(0), last: Buffer | null = null, frames = 0, bright = 0, top = 0, low = 0;
-  const ffmpeg = spawn(FFMPEG, ['-v', 'error', '-nostdin', '-i', file, '-vf', `fps=${fps},scale=${w}:${h}`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const ffmpeg = spawn(FFMPEG, ['-v', 'error', '-nostdin', '-i', file, '-vf', `fps=${fps},scale=${w}:${h}`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
   const ended = new Promise<number | null>((ok, fail) => ffmpeg.on('error', fail).on('close', ok));
   for await (const chunk of ffmpeg.stdout) {
     held = Buffer.concat([held, chunk as Buffer]);

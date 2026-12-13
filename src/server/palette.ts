@@ -39,7 +39,7 @@ export async function palette(directory: string) {
   if (!videos.length) throw new Error('no footage in assets/ to take colours from');
   const pixels: RGB[] = [];
   for (const video of videos) {
-    const { stdout } = await promisify(execFile)(FFMPEG, ['-v', 'error', '-nostdin', '-i', join(assets, video), '-vf', 'fps=1/3,scale=32:32', '-frames:v', '10', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer', maxBuffer: 1 << 22 });
+    const { stdout } = await promisify(execFile)(FFMPEG, ['-v', 'error', '-nostdin', '-i', join(assets, video), '-vf', 'fps=1/3,scale=32:32', '-frames:v', '10', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { encoding: 'buffer', maxBuffer: 1 << 22, windowsHide: true });
     for (let i = 0; i + 2 < stdout.length; i += 3) pixels.push([stdout[i], stdout[i + 1], stdout[i + 2]]);
   }
   return paletteOf(pixels);
