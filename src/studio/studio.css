@@ -461,6 +461,8 @@ button.doc { display: flex; align-items: center; gap: 10px; width: 100%; backgro
 .agent-link .agent-link__head p, .agent-link .agent-link__how { margin: 0; color: var(--faint); font-size: 12.5px; line-height: 1.5; }
 .agent-link .agent-link__how { color: var(--text); }
 .agent-link.off pre { margin: 0; width: 100%; max-height: 132px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: 12px; background: var(--ground); color: var(--muted); font: 11.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
+.agent-link .segmented { background: var(--ground); }
+.agent-link .agent-link__steps { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
 .agent-link__copy { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-weight: 600; text-align: center; } .agent-link__copy:hover { filter: brightness(1.08); } .agent-link__copy .icon { width: 15px; height: 15px; }
 .agent-link .agent-link__wait { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--faint); font-size: 12px; }
 .agent-link__wait i { width: 7px; height: 7px; margin: 0; flex: none; border-radius: 50%; background: var(--fill); animation: breathe 1.6s ease-in-out infinite; }

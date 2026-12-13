@@ -4,17 +4,17 @@ import { library as captionLibrary } from '../captions/catalogue.ts';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { connectCommand } from './agentCommands.ts';
+import { agentChoices, connectCommand } from './agentCommands.ts';
 import { ask, presence, requests, readCount } from './channel.ts';
 import { FFMPEG } from './exec.ts';
 import { skillNotes } from './skillNotes.ts';
 import type { Recipe, Style } from './styles.ts';
 import { PROMPT_LIMIT } from '../core/limits.ts';
+import { CLI } from './pkg.ts';
 
 // The app does the mechanical work. Looking and designing is the work of the agent the person already runs,
 // which waits on one queue for the whole projects folder and takes jobs from it.
 
-const CLI = fileURLToPath(new URL('../cli.ts', import.meta.url));
 const SKILL = fileURLToPath(new URL('../../skills/pro-editor/SKILL.md', import.meta.url));
 const TASTE = fileURLToPath(new URL('../../skills/taste/SKILL.md', import.meta.url));
 const styleGuide = (name: string) => fileURLToPath(new URL(`../../styles/${name}/SKILL.md`, import.meta.url));
@@ -29,7 +29,8 @@ Do each job it returns, following the file the job names, then run the same comm
 
 export async function agentState(home: string) {
   const p = await presence(home);
-  return { state: p.state, agent: p.agent, step: p.step, waiting: Math.max(0, (await requests(home)).length - (await readCount(home))), connect: connectCommand() ?? connectPrompt(home), home: resolve(home) };
+  return { state: p.state, agent: p.agent, step: p.step, waiting: Math.max(0, (await requests(home)).length - (await readCount(home))), connect: connectCommand() ?? connectPrompt(home), home: resolve(home),
+    choices: [...agentChoices(), { name: 'Other', text: connectPrompt(home), added: true }], install: rv('install') };
 }
 
 export async function queueStudy(home: string, style: Style, dir: string) {

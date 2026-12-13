@@ -6,11 +6,11 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { channelDir, detectAgent, takeRequests, type Identity, type Request } from './channel.ts';
-import { FFMPEG, FFPROBE } from './exec.ts';
+import { FFMPEG, FFPROBE, HYPERFRAMES } from './exec.ts';
 import { setupWarning } from './setup.ts';
+import { CLI } from './pkg.ts';
 
 // "/openvibecut connect" and its siblings: what an agent runs, from whatever folder it happens to be in.
-const CLI = fileURLToPath(new URL('../cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /** Where this app keeps its own settings. */
@@ -154,6 +154,9 @@ export async function install(user = homedir()) {
   return out.join('\n');
 }
 
+/** Each agent with its own command: what to type there, and whether the command has been added to it. */
+export const agentChoices = (user = homedir()) => AGENTS.map((a) => ({ name: a.name, text: `${a.say} connect`, added: existsSync(skillFile(user, a.dir)) }));
+
 /** What to type to connect, once the command has been added somewhere. */
 export const connectCommand = (user = homedir()) => AGENTS.filter((a) => existsSync(skillFile(user, a.dir))).map((a) => `${a.say} connect`).join('   or in Codex   ') || null;
 
@@ -164,7 +167,7 @@ export async function doctor(user = homedir()) {
     ['Node 22.18 or newer', major > 22 || (major === 22 && minor >= 18), 'update Node'],
     ['Editor page built', existsSync(join(ROOT, 'dist/index.html')), `run "npm run build" in ${ROOT}`],
     ['ffmpeg', existsSync(FFMPEG) && existsSync(FFPROBE), `run "npm install" in ${ROOT}`],
-    ['Video renderer', existsSync(join(ROOT, 'node_modules/hyperframes/bin/hyperframes.mjs')), `run "npm install" in ${ROOT}`],
+    ['Video renderer', existsSync(HYPERFRAMES), `run "npm install" in ${ROOT}`],
     ['openvibecut command in an agent', AGENTS.some((a) => existsSync(skillFile(user, a.dir))), `run: node "${CLI}" install`],
     ['App running', !!(await ask(app)), 'use "open"'],
   ];
