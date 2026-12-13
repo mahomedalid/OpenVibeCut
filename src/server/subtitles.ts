@@ -5,6 +5,7 @@ import { alignToScript, applyWords, clean, DEFAULTS, engines, plan, type Caption
 import { FILLER, phrases, recognise, type Word } from './autocut.ts';
 import { hasId, hostSlot, parse, readRoot, removeElement, setAttributes, setText } from './composition.ts';
 import { FONT_CHOICES, isMotion, isStyle, RVCAP } from '../captions/catalogue.ts';
+import { dependency } from './pkg.ts';
 
 // Captions for any project: speech in the project's own video clips becomes timed text on its own track.
 // Each caption is an ordinary clip with an ordinary text element, so the timeline, the inspector and the agent all edit it.
@@ -16,14 +17,13 @@ const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 export interface Source { id: string; src: string; label: string; start: number; duration: number; trim: number; rate: number }
 export interface Overview { sources: Source[]; captions: number; spoken: boolean; /** The style and animation of each caption. */ looks: Record<string, [look: string, motion: string]>; own: Record<string, Own>; place?: string }
 
-const FONTS = join(dirname(fileURLToPath(import.meta.url)), '../../node_modules');
 const ENGINE = join(dirname(fileURLToPath(import.meta.url)), '../captions/styles.js');
 
 /** Copies the caption drawing code and its free fonts into the project, and loads them. Returns the main file as it should read. */
 async function prepare(root: string, index: string) {
   await mkdir(join(root, 'assets/fonts'), { recursive: true });
   for (const f of RVCAP.files) {
-    const from = join(FONTS, f.pkg === 'inter' ? '@fontsource-variable/inter' : `@fontsource/${f.pkg}`, 'files', f.file);
+    const from = dependency(`${f.pkg === 'inter' ? '@fontsource-variable/inter' : `@fontsource/${f.pkg}`}/files/${f.file}`);
     await copyFile(from, join(root, 'assets/fonts', f.file), 1).catch((e) => { if (e.code !== 'EEXIST') throw e; });
   }
   await copyFile(join(STARTER, 'gsap.min.js'), join(root, 'assets/gsap.min.js'), 1).catch(() => {});

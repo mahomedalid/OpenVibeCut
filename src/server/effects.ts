@@ -14,11 +14,12 @@ import { copyInto } from './brandAssets.ts';
 import * as comp from './composition.ts';
 import { clean as cleanContext } from './context.ts';
 import { soundFile } from './sfx.ts';
+import { FFPROBE, HYPERFRAMES } from './exec.ts';
+import { dependency } from './pkg.ts';
 
 const require = createRequire(import.meta.url);
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 /** The project's copy of the engine: the backgrounds, then what draws everything. */
-const ENGINE = ['src/effects/backgrounds.js', 'src/effects/more.js', 'src/effects/around.js', 'src/effects/pack.js', 'src/effects/paper.js', 'src/effects/runtime.js'].map((f) => join(ROOT, f));
+const ENGINE = ['src/effects/backgrounds.js', 'src/effects/more.js', 'src/effects/around.js', 'src/effects/pack.js', 'src/effects/paper.js', 'src/effects/runtime.js'].map((f) => fileURLToPath(new URL(f.replace('src/', '../'), import.meta.url)));
 const FILE = 'compositions/effects.html';
 /** Effects that go around or behind the person. Kept in step with the runtime's own list. */
 export const CUTOUT = new Set(['depth-room', 'folder-around', 'spotlight', 'behind-text', 'glass-widgets', 'orbit', 'silk-ribbon', 'colour-pop', 'sticker', 'paper-world', 'wall-captions', 'disappear', 'dolly-zoom', 'frame-breakout', 'phone-breakout', 'echo-clones', 'words-behind', 'pop-3d', 'word-ring', 'screens', 'comment-rise', 'doodles', 'voice-aura', 'glass-chart', 'big-number', 'fine-bars', 'before-after', 'window-light', 'quote-behind']);
@@ -135,7 +136,7 @@ async function addFonts(root: string) {
   const faces = [['Instrument Serif', 'instrument-serif', 400], ['Roboto Condensed', 'roboto-condensed', 500], ['Roboto Condensed', 'roboto-condensed', 700]] as const;
   return (await Promise.all(faces.map(async ([family, pkg, weight]) => {
     const file = `${pkg}-latin-${weight}-normal.woff2`;
-    await copyFile(join(ROOT, 'node_modules/@fontsource', pkg, 'files', file), join(root, 'assets/fonts', file));
+    await copyFile(dependency(`@fontsource/${pkg}/files/${file}`), join(root, 'assets/fonts', file));
     return `@font-face{font-family:'${family}';font-weight:${weight};src:url('assets/fonts/${file}') format('woff2')}`;
   }))).join('');
 }
@@ -342,7 +343,7 @@ async function plate(video: string, cut: string, target: string, decode = VP9) {
     }
   }
   await writeFile(`${target}.raw`, out);
-  const size = await run(require('ffprobe-static').path, ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', video]);
+  const size = await run(FFPROBE, ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', video]);
   const [vw, vh] = size.stdout.trim().split(',').map(Number);
   await run(ffmpeg(), ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-i', `${target}.raw`, '-vf', `scale=${vw}:${vh}`, '-frames:v', '1', '-q:v', '3', target]);
   await rm(`${target}.raw`);
@@ -352,9 +353,9 @@ const making = new Map<string, Promise<void>>();
 let queue: Promise<unknown> = Promise.resolve();
 export type Cutter = (input: string, output: string) => Promise<void>;
 const cutPerson: Cutter = async (input, output) => {
-  await run(process.execPath, [join(ROOT, 'node_modules/hyperframes/bin/hyperframes.mjs'), 'remove-background', input, '-o', output, '--json'], {
+  await run(process.execPath, [HYPERFRAMES, 'remove-background', input, '-o', output, '--json'], {
     maxBuffer: 1 << 24, timeout: 45 * 60_000,
-    env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: ffmpeg(), HYPERFRAMES_FFPROBE_PATH: require('ffprobe-static').path, PATH: `${dirname(ffmpeg())}:${dirname(require('ffprobe-static').path)}:${process.env.PATH}` },
+    env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: ffmpeg(), HYPERFRAMES_FFPROBE_PATH: FFPROBE, PATH: `${dirname(ffmpeg())}:${dirname(FFPROBE)}:${process.env.PATH}` },
   });
 };
 
@@ -543,7 +544,7 @@ async function clips(root: string, commit: Commit, changed: () => void) {
     const src = source.replaceAll('&amp;', '&');
     changed();
     try {
-      const probe = await run(require('ffprobe-static').path as string, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(root, src)]);
+      const probe = await run(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(root, src)]);
       const fps = 8, count = Math.max(1, Math.min(24, Math.floor((Number(probe.stdout) || 3) * fps)));
       const key = createHash('sha1').update(`${src} ${(await stat(join(root, src))).size}`).digest('hex').slice(0, 12), sheet = `assets/cutouts/clip-${key}.jpg`;
       await mkdir(join(root, 'assets/cutouts'), { recursive: true });
