@@ -6,6 +6,8 @@ Add your footage and say what you want. Your agent cuts, captions, frames and an
 
 [Website](https://openvibecut.com) · [Docs](https://openvibecut.com/docs) · [Command line](docs/commands.md)
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/manoswe)
+
 ![The OpenVibeCut editor: media panel, preview, agent chat and a timeline with captions, graphics, video, camera, sound and music tracks](https://media.openvibecut.com/demo/OpenVibeCut_Editor.png)
 
 ## What it does
@@ -112,7 +114,11 @@ Folders and how the parts fit: [docs/internals.md](docs/internals.md) and [docs/
 
 ## Support
 
-OpenVibeCut is free. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/manojkumar20).
+OpenVibeCut is free. If it saves you time, you can [sponsor it on GitHub](https://github.com/sponsors/manoswe) or [buy me a coffee](https://buymeacoffee.com/manojkumar20).
+
+[![Sponsor OpenVibeCut](https://img.shields.io/badge/Sponsor-OpenVibeCut-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/manoswe)
+
+Contact: [hello@openvibecut.com](mailto:hello@openvibecut.com)
 
 ## License
 
