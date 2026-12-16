@@ -32,12 +32,13 @@ function Card({ project, say }: { project: ProjectCard; say(message: string): vo
   }, [mode]);
   const act = (body: object, done: (r: { name?: string; title?: string; moved?: string }) => string) => void post<{ name?: string; title?: string; moved?: string }>('/api/projects', { name: project.name, ...body }).then((r) => { setMode('idle'); say(done(r)); }, (e) => say(e.message));
   return (
-    <article className="video" data-project={project.name} ref={box} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+    <article className={project.exporting ? 'video exporting' : 'video'} data-project={project.name} ref={box} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       <a className="thumb" href={`/p/${project.name}/`} tabIndex={-1} aria-hidden="true">
         {/* One still until pointed at: loading every video at once is what made this page heavy. */}
         {hover && mode === 'idle' ? <Preview src={preview(project)} width={project.width} height={project.height} duration={project.duration} playing />
           : <><span className="blank">No clips yet</span><img src={`/api/poster/${project.name}?v=${Math.round(project.modified)}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></>}
         <span className="badge">{seconds(project.duration)}</span>
+        {project.exporting && <span className="badge export-state">Exporting {project.exporting.pct}%</span>}
       </a>
       {mode === 'delete' ? (
         <div className="confirm">
@@ -53,6 +54,7 @@ function Card({ project, say }: { project: ProjectCard; say(message: string): vo
         <div className="about">
           <div>
             <a href={`/p/${project.name}/`}>{project.title}</a>
+            {project.exporting?.detail && <small className="export-detail">{project.exporting.detail}</small>}
             <small>{project.style ?? ratioOf(project.width, project.height)}{project.platforms.length > 0 && <>{' · '}<span className="where" title={`For ${project.platforms.join(', ')}`}>{project.platforms.map((p) => <Social key={p} name={p} size={12} />)}</span></>} · {ago(project.modified)}{project.approvals.length > 0 ? <em> · needs approval</em> : project.agents.some((a) => a.working) ? <em> · editing</em> : project.waiting > 0 && !project.agents.length && <em> · queued</em>}</small>
           </div>
           <div className="menu">
@@ -85,6 +87,18 @@ export function Home() {
   const [message, setMessage] = useState('');
   const load = useCallback(() => fetch('/api/projects').then((r) => r.json()).then(setData, () => setMessage('The studio server is not answering.')), []);
   useEffect(() => { void load(); const id = setInterval(() => void load(), 4000); window.addEventListener('pageshow', load); return () => { clearInterval(id); window.removeEventListener('pageshow', load); }; }, [load]);
+  // An export can end while its editor is closed, so the home page says how it went.
+  const exporting = useRef(new Map<string, number>());
+  useEffect(() => {
+    for (const p of data?.projects ?? []) {
+      const since = exporting.current.get(p.name);
+      if (p.exporting && since === undefined) exporting.current.set(p.name, Date.now() - 1000);
+      if (!p.exporting && since !== undefined) {
+        exporting.current.delete(p.name);
+        setMessage(data!.exports.some((e) => e.project === p.name && e.time >= since) ? `${p.title} is exported. It is in Exports.` : `The export of ${p.title} did not finish. Open the video to try again.`);
+      }
+    }
+  }, [data]);
   useEffect(() => { if (!message) return; const id = setTimeout(() => setMessage(''), 5000); return () => clearTimeout(id); }, [message]);
   if (!data) return message ? <p className="boot">{message}</p> : <HubSkeleton />;
 

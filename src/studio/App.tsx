@@ -78,6 +78,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
   const [opacity, setOpacity] = useState(0.5);
   const [status, setStatus] = useState('ready');
   const [exporting, setExporting] = useState(false);
+  const [step, setStep] = useState('');
   // How far the export is, and how the last one ended: shown in the export panel, which stays open.
   const [percent, setPercent] = useState(0);
   const [queued, setQueued] = useState(false);
@@ -259,7 +260,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
         setStatus(`exported ${e.output}`); setExporting(false);
         setEnded({ ok: true, text: `Done. ${e.output.split('/').pop()} is in your downloads.` });
         Object.assign(document.createElement('a'), { href: url(`/comp/${e.output}`), download: e.output.split('/').pop() }).click();
-      } else { setStatus(e.waiting ? 'waiting for another export' : `exporting ${e.pct}%`); setQueued(!!e.waiting); setPercent(e.pct); setExporting(true); }
+      } else { setStatus(e.waiting ? 'waiting for another export' : `exporting ${e.pct}%`); setQueued(!!e.waiting); setPercent(e.pct); setExporting(true); setStep(e.detail ?? ''); }
     };
     return () => events.close();
   }, [load, seek]);
@@ -389,8 +390,9 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
             {choose('resolution', 'Resolution', model.width / model.height === 0.8 ? [['source', 'Source']] : [['source', 'Source'], ['1080p', '1080p'], ['1440p', '1440p'], ['4k', '4K']])}
             {choose('fps', 'Frame rate', [[24, '24'], [30, '30'], [60, '60']])}
             {choose('quality', 'Quality', [['draft', 'Draft'], ['standard', 'Standard'], ['high', 'High']])}
-            <button className="primary block" id="export" disabled={exporting} onClick={() => { setExporting(true); setPercent(0); setQueued(false); setEnded(null); setStatus('exporting…'); post('/api/render', options).catch((e) => { setStatus(e.message); setEnded({ ok: false, text: e.message }); setExporting(false); }); }}>{exporting ? `Exporting ${percent}%` : `Export ${options.format.toUpperCase()}`}</button>
+            <button className="primary block" id="export" disabled={exporting} onClick={() => { setExporting(true); setStep(''); setPercent(0); setQueued(false); setEnded(null); setStatus('exporting…'); post('/api/render', options).catch((e) => { setStatus(e.message); setEnded({ ok: false, text: e.message }); setExporting(false); }); }}>{exporting ? `Exporting ${percent}%` : `Export ${options.format.toUpperCase()}`}</button>
             {exporting && <progress className="export-progress" max={100} value={percent} aria-label="Export progress" />}
+            {exporting && !queued && step && <p className="export-ended" role="status">{step}</p>}
             {exporting && queued && <p className="export-ended" role="status">Waiting for another export on this computer to finish. This one starts by itself.</p>}
             {!exporting && ended && <p className={`export-ended${ended.ok ? '' : ' failed'}`} role={ended.ok ? 'status' : 'alert'}>{ended.text}</p>}
             <Premium place="export" />

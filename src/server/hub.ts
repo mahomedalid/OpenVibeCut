@@ -1,4 +1,5 @@
 import { createWriteStream, existsSync } from 'node:fs';
+import { sweepFrames } from './exportJob.ts';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { pipeline } from 'node:stream/promises';
@@ -45,6 +46,8 @@ export interface Scene { name: string; start: number; duration: number }
 export interface ProjectCard {
   name: string; title: string; width: number; height: number; duration: number; modified: number; sound: boolean; scenes: Scene[];
   agents: { name: string; role: string; working: boolean }[]; tasks: { done: number; total: number }; approvals: string[]; waiting: number; platforms: Platform[]; style?: string;
+  /** Set while the video is being exported. */
+  exporting?: { pct: number; detail?: string };
 }
 export interface Export { project: string; title?: string; file: string; size: number; time: number }
 export interface Trashed { entry: string; name: string; title?: string; time: number; kind: 'project' | 'export'; project?: string; size: number; video?: { width: number; height: number; duration: number } }
@@ -83,7 +86,9 @@ export async function startHub(directory: string, port = 4500) {
     const agents = team.members.filter((m) => m.online).map((m) => ({ name: m.agent, role: m.roles.length > 1 ? 'crew' : m.role, working: m.task !== null }));
     if ((inbox.state === 'listening' || inbox.state === 'working') && !team.members.some((m) => m.inbox && m.online)) agents.push({ name: inbox.agent ?? 'Agent', role: 'requests', working: inbox.state === 'working' });
     const tasks = team.tasks.filter((t) => t.status !== 'cancelled');
+    const running = await open.get(name)?.catch(() => undefined);
     return {
+      exporting: running?.exporting() ?? undefined,
       name, title: await titleOf(root), width: index.width, height: index.height, duration: index.duration, modified: Math.max(...stamps), sound: !!index.audio, scenes, agents,
       tasks: { done: tasks.filter((t) => t.status === 'done').length, total: tasks.length }, approvals: tasks.filter((t) => t.status === 'review').map((t) => t.title),
       waiting: (await requests(root)).length - (await readCount(root)),
@@ -91,6 +96,8 @@ export async function startHub(directory: string, port = 4500) {
       platforms: cleanPlatforms((await readFile(join(root, 'production/platforms.json'), 'utf8').then(JSON.parse, () => ({}))).platforms),
     };
   }
+  // Frames left by an app that was closed mid-export are removed when the app starts again.
+  void sweepFrames();
   async function list() {
     const names = (await readdir(home)).filter(isProject);
     const cards = await Promise.all(names.map((n) => card(n).catch(() => null)));
