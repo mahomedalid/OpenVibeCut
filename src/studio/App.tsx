@@ -14,6 +14,7 @@ import type { Effect } from '../effects/catalogue.ts';
 import { EffectPanel } from './EffectPanel.tsx';
 import { SideResize } from './SideResize.tsx';
 import { time as timecode } from './plain.ts';
+import { playhead } from './playhead.ts';
 import type { Tab } from './Director.tsx';
 import { loadStill, type Profile, type Still } from './effectsLab.ts';
 import { EditorSkeleton } from './Skeleton.tsx';
@@ -143,6 +144,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
     stage.current?.pause();
     setPlaying(false);
     setTime(next);
+    playhead.set(next);
     latest.current.time = next;
     stage.current?.seek(next);
   }, []);
@@ -152,13 +154,15 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
     if (playing) return seek(time);
     const from = time >= model.duration - 0.02 ? 0 : time;
     setTime(from);
+    playhead.set(from);
     setPlaying(true);
     stage.current?.play(from);
   }, [seek]);
 
   useEffect(() => {
     if (!playing) return;
-    let last = performance.now(), id = 0;
+    // React hears the time four times a second; the playhead itself moves every frame.
+    let last = performance.now(), id = 0, told = 0;
     const tick = (now: number) => {
       const reported = stage.current?.time();
       let t = reported ?? latest.current.time + (now - last) / 1000;
@@ -170,7 +174,8 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
         stage.current?.play(0);
       }
       latest.current.time = t;
-      setTime(t);
+      playhead.set(t);
+      if (now - told > 250) { told = now; setTime(t); }
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);

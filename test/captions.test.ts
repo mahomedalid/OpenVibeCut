@@ -15,7 +15,7 @@ test('nothing is switched on by default, and bad input falls back to the default
   assert.equal(odd.language, 'auto');
   assert.equal(odd.audio.denoise, false);
   assert.equal(odd.audio.denoiseDb, 30);
-  assert.deepEqual([odd.style.words, odd.style.size, odd.style.letters, odd.cuts.gap, odd.cuts.punch, odd.words], [6, 40, 'spoken', 0.3, 'alternate', '']);
+  assert.deepEqual([odd.style.words, odd.style.size, odd.style.letters, odd.cuts.gap, odd.cuts.punch, odd.words], [6, 40, 'spoken', 0.3, 'off', '']);
 });
 
 test('only the chosen audio steps are in the filter, in a safe order', () => {
@@ -70,7 +70,7 @@ test('caption style, timing and punch-ins follow the settings', () => {
   const styled = assemble(parts, 'assets/a.mp4', { width: 1080, height: 1920 }, '', clean({ style: { letters: 'upper', size: 100, highlight: false, place: 'middle' }, timing: { lead: 0.1 }, cuts: { punch: 'every', punchScale: 1.3 } })).files['compositions/cut.html'];
   assert.match(plain, /font-size:84px/);
   assert.doesNotMatch(plain, /#ffe14d|text-stroke/);
-  assert.match(plain, /scale:1\.18/);
+  assert.doesNotMatch(plain, /scale:/, 'nothing zooms unless the person or their style asks');
   assert.match(styled, /FREE NOW/);
   assert.match(styled, /font-size:100px/);
   assert.match(styled, /top:864px/);

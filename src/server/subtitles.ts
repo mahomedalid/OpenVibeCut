@@ -2,7 +2,7 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promi
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { alignToScript, applyWords, clean, DEFAULTS, engines, plan, type CaptionSettings } from './captions.ts';
-import { FILLER, phrases, recognise, type Word } from './autocut.ts';
+import { FILLER, phrases, recogniseOnce, type Word } from './autocut.ts';
 import { hasId, hostSlot, parse, readRoot, removeElement, setAttributes, setText } from './composition.ts';
 import { FONT_CHOICES, isMotion, isStyle, RVCAP } from '../captions/catalogue.ts';
 import { dependency } from './pkg.ts';
@@ -123,7 +123,7 @@ export const lightScreens = (cut: string) => [...cut.matchAll(/<div[^>]* data-st
 export interface Made { count: number; from: string[]; notes: string[] }
 
 /** Recognises the speech in the project's clips and writes the captions track. Existing captions are kept unless `replace` is set. */
-export async function generate(root: string, opts: { source?: string[]; replace?: boolean; settings?: unknown } = {}, listen = recognise): Promise<Made> {
+export async function generate(root: string, opts: { source?: string[]; replace?: boolean; settings?: unknown } = {}, listen = recogniseOnce): Promise<Made> {
   const settings = clean(opts.settings ?? DEFAULTS);
   const index = await readFile(join(root, 'index.html'), 'utf8');
   const size = readRoot(index);
@@ -134,7 +134,7 @@ export async function generate(root: string, opts: { source?: string[]; replace?
   if (!chosen.length) throw new Error(all.length ? 'none of those clips was found' : 'add a video with sound first: captions come from the speech in your clips');
   const notes: string[] = [];
   // A recogniser that is missing or not allowed to download is reported before any work starts.
-  if (listen === recognise) plan(settings, await engines());
+  if (listen === recogniseOnce) plan(settings, await engines());
   const heard = new Map<string, Word[]>();
   const words: Word[] = [];
   for (const s of chosen) {

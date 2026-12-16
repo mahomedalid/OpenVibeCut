@@ -99,7 +99,7 @@ export type Pass = (typeof PASSES)[number];
 const steps = (root: string): Record<Pass, string> => ({
   cuts: `**Cuts.** Look at and listen to the library first: which files are the person talking, which are supporting material.
    ${rv(`cut ${quoted(root)} --clips assets/a.mp4,assets/b.mp4`)} joins the talking clips in the order given and removes pauses, fillers and retakes.
-   Then read production/transcript.md and judge it yourself: remove weak or repeated lines, put the strongest line first if it opens better.`,
+   It only finds pauses and fillers. The rest is yours, from the plan: keep the best take of each line said more than once, remove notes to the editor, cut weak lines, put the strongest line first if it opens better. Cut on word edges (brain find gives the times).`,
   captions: `**Captions.** ${rv(`captions ${quoted(root)} --replace`)} writes them in this style's look. Read every one: fix misheard words and names, keep each phrase together, keep them off the face.
    Then mix styles where the content calls for it: ${rv(`captions-styles ${quoted(root)}`)} lists every style and animation.
    ${rv(`captions ${quoted(root)} --set cap-001 --style hook-red --text "HOOK ANYONE | just like that" --place middle`)}
@@ -124,6 +124,21 @@ const steps = (root: string): Record<Pass, string> => ({
   sound: `**Sound.** ${rv(`sfx ${quoted(root)}`)} lists effects; add --add KIND --at SECONDS --volume 0.4. A sound belongs to something that happens on screen. If the library holds music, run it quietly under the voice.`,
 });
 
+/** Before any edit: understand what is said and shown, understand the request, ask, and agree a plan. */
+const think = (root: string, home: string) => `## Understand, ask, plan, then edit
+Change nothing in the video until step 5.
+1. **The content, heard and seen.** ${rv(`brain ${quoted(root)} build`)} hears every take and measures every frame once (later runs reuse it). It prints every sentence with its time in the take and in the edit, what the screen does while it is said (still, action and where, the picture changing), and a picture from the middle of it (production/brain/stills/, twenty to a sheet); then lines said more than once, lines that sound like notes to the editor ("cut this portion"), long pauses, and every whole-picture change. Read all of it and open every sheet: a line is understood only with what is on screen while it is said. Compare retakes by both: the better take is the clearer line with the more useful picture. ${rv(`brain ${quoted(root)} find "words"`)} finds where something was said; ${rv(`brain ${quoted(root)} at 12.5`)} tells what is said and shown at a moment of the edit.
+   Write production/brain/understanding.md: what the video is and who it is for; its sections, with times; the line that matters most; each retake and which take is best and why; the notes to the editor; what is on screen when.
+2. **The request.** Add to understanding.md one line on what the person asked, where (anchored to what is said, never to clip numbers) and how it should feel, and which style it follows: the style document, their saved context, their own words, or none yet.
+3. **Ask** what only the person can answer (below).
+4. **Plan.** Write production/plan.md, one row per change: where (the words, quoted, and the take time), what, and why. Anchor each change to what is said, so the plan still holds after other edits. Then show it and wait:
+   ${rv(`say ${quoted(root)} "ask: Plan: cut the repeated install steps, keep the second take; slow down after 'free for all'; zoom to the terminal while typing | Go ahead (recommended) | Change the plan"`)}
+   ${rv(`agent ${quoted(resolve(home))} --wait 600`)}
+   Change the plan as asked and show it again. Do not start on a plan the person has not agreed.
+5. **Edit**, following the plan, with the same words and pictures you planned from. The cut is a paper edit: the lines to keep, in order, by take time, ${rv(`cut ${quoted(root)} --spans "part-1.mov 24.0-38.9 +0.5; part-2.mov 50.1-64.3"`)} (or --spans @production/brain/spans.txt); it cuts on word edges and keeps graphics and sounds. The camera is yours too: from where the action is while each line is said (brain at T), ${rv(`focus ${quoted(root)} --focus "12.5 1.5 0.3 0.7; 15 1 0.5 0.5"`)} (time in the edit, zoom, where to look 0 to 1); a new cut clears it, so set it after cutting. Zoom only where something on screen is worth seeing closer, never on a timer. Write each decision down as you make it: ${rv(`brain ${quoted(root)} decide --what "Kept the second take of the install steps" --why "The first stops half way" --at 62`)}
+A small change (a word, a trim, one move) needs none of this: do it and say what you did.
+`;
+
 /** Writes the job for one video and queues it for whichever agent is connected. */
 export async function queueEdit(home: string, project: string, style: Style | undefined, asked: { brief?: string; passes?: Pass[] } = {}) {
   const root = resolve(home, project), brief = asked.brief?.trim() ?? '';
@@ -147,15 +162,16 @@ ${library.length ? library.map((f) => `- assets/${f}`).join('\n') : 'Empty. Ask 
 ${style?.recipe ? describeRecipe(style.recipe) : style ? 'Not studied yet. Go by the numbers below.' : 'None chosen. What the person asked decides the look; without a request, make a modern short-form edit per the pro-editor skill and references/short-form.md (retention hook, speech-synced cuts, varied framing, captions + motion only where the line earns them).'}
 ${h && !style?.guide ? `Numbers: shots about ${h.cuts.shot} s, first cut at ${h.cuts.hook} s, sound on ${Math.round(h.sound.effects * 100)}% of cuts.` : ''}
 
-## Ask first
-${style?.guide ? `This style is a guide to adapt, not a layout to fill. Before changing anything:
+${think(root, home)}
+## Ask
+${style?.guide ? `This style is a guide to adapt, not a layout to fill. Before planning:
 1. Read the whole transcript and look at stills across the footage: framing, headroom, light, what the person is holding or pointing at.
 2. Write production/beats.md: for every line, what the viewer sees and why, and what you would need from the person to show it.
 3. Tell them the plan in a few lines, then ask for what you need, one question at a time, each about a named line, with short choices and your recommendation first:
   ${rv(`say ${quoted(root)} "ask: When you say 'the brands I worked with', do you have clips or a screenshot? | I will add them (recommended) | Make a graphic | Stay on me"`)}
 and wait for each answer: ${rv(`agent ${quoted(resolve(home))} --wait 600`)}
 Ask about anything this video depends on: clips (their own, a film, a game, a screen recording), screenshots, logos, product shots, real numbers, who it is for, what they should do at the end. Ask as many as the video needs and no more.
-If they want you to make something instead, say what you will make before making it, and keep it realistic. Until the answer arrives, wait: change nothing and do not assume one.` : `Before changing anything, read the transcript and look at the stills, like an editor meeting the footage for the first time. Then ask the person what only they can answer, at most three questions, one at a time, each about this video, with short choices and your recommendation first:
+If they want you to make something instead, say what you will make before making it, and keep it realistic. Until the answer arrives, wait: change nothing and do not assume one.` : `Once you understand the footage, like an editor meeting it for the first time, ask the person what only they can answer, at most three questions, one at a time, each about this video, with short choices and your recommendation first:
   ${rv(`say ${quoted(root)} "ask: You say 'three mistakes' but name two. Is there a third? | Show two (recommended) | I will tell you"`)}
 and wait for the answer: ${rv(`agent ${quoted(resolve(home))} --wait 600`)}
 Worth asking: who it is for and what they should do at the end; which line matters most; a screenshot, logo, product or number you would need to show something real; a choice of look when the style and brief leave it open.
@@ -226,6 +242,6 @@ export async function forward(home: string, project: string, message: string, at
     await ask(home, { at, element: project, file: 'project', message: `Revise the motion graphics project at ${root}. Read production/MOTION.md and production/storyboard.md. At ${at}s${element ? `, about ${element}` : ''}, the person asks: ${message}. Use the current cut and report the changes in Chat.${skillNotes(root, message)}` });
     return;
   }
-  const first = existsSync(join(root, 'production/EDIT.md')) ? '' : `\nThis video has no job file yet. Read ${SKILL} and ${TASTE} first. If this asks for an edit and not a small change, read the transcript and look at stills, then ask up to three questions about this video, one at a time (${rv(`say ${quoted(root)} "ask: question | choice | choice"`)}, then wait with ${rv(`agent ${quoted(resolve(home))} --wait 600`)}), before changing anything. Take colours with ${rv(`palette ${quoted(root)}`)}.`;
-  await ask(home, { at, element: project, file: 'project', message: `On video “${project}” (${root}), at ${at}s${element ? `, about ${element}` : ''}, the person says: ${message}${skillNotes(root, message)}\nRead its AGENTS.md and production/EDIT.md. See the timeline with: ${rv(`outline ${quoted(root)}`)} Words from the speech shown on screen are captions (captions --set takes --style, --colour, --base, --font, --spacing, --text), never text drawn in motion.html, so the person finds them in the Captions panel. Report with: ${rv(`say ${quoted(root)} "..."`)} and finish with "done: ...".${first}` });
+  const first = existsSync(join(root, 'production/EDIT.md')) ? '' : `\nThis video has no job file yet. Read ${SKILL} and ${TASTE} first. If this asks for an edit and not a small change: understand the content first (${rv(`brain ${quoted(root)} build`)}, then write production/brain/understanding.md), restate what the person asked and in what style, ask up to three questions about this video, one at a time (${rv(`say ${quoted(root)} "ask: question | choice | choice"`)}, then wait with ${rv(`agent ${quoted(resolve(home))} --wait 600`)}), then write production/plan.md anchored to what is said, show it with an ask (Go ahead | Change the plan) and wait for a yes before changing anything. Log decisions with ${rv(`brain ${quoted(root)} decide --what ... --why ...`)}. Take colours with ${rv(`palette ${quoted(root)}`)}.`;
+  await ask(home, { at, element: project, file: 'project', message: `On video “${project}” (${root}), at ${at}s${element ? `, about ${element}` : ''}, the person says: ${message}${skillNotes(root, message)}\nRead its AGENTS.md and production/EDIT.md. See the timeline with: ${rv(`outline ${quoted(root)}`)}; when the request names something said ("when I say..."), find it with ${rv(`brain ${quoted(root)} find "the words"`)} and work from its time, not a guess. Words from the speech shown on screen are captions (captions --set takes --style, --colour, --base, --font, --spacing, --text), never text drawn in motion.html, so the person finds them in the Captions panel. Report with: ${rv(`say ${quoted(root)} "..."`)} and finish with "done: ...".${first}` });
 }

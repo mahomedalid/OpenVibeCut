@@ -29,17 +29,26 @@ export function Filmstrip({ clip, px, shape }: { clip: Clip; px: number; shape: 
   );
 }
 
-const decoded = new Map<string, Promise<AudioBuffer>>();
+// Loudness measured by the server, a hundred values a second: never the whole file decoded here.
+interface Peaks { data: Uint8Array; rate: number; duration: number }
+const decoded = new Map<string, Promise<Peaks>>();
 const decode = (src: string) => {
   let found = decoded.get(src);
-  if (!found) decoded.set(src, found = fetch(url(`/comp/${src}`)).then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)));
+  if (!found) {
+    decoded.set(src, found = fetch(url(`/api/peaks?src=${encodeURIComponent(src)}`)).then(async (r) => {
+      if (!r.ok) throw new Error('no peaks');
+      const rate = Number(r.headers.get('x-rate')) || 100, data = new Uint8Array(await r.arrayBuffer());
+      return { data, rate, duration: data.length / rate };
+    }));
+    found.catch(() => decoded.delete(src));
+  }
   return found;
 };
 
 /** The loudness of one stretch of a file. */
 export function Waveform({ src, width, from = 0, length, height = 34, colour = '#84888d' }: { src: string; width: number; from?: number; length?: number; height?: number; colour?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
+  const [buffer, setBuffer] = useState<Peaks | null>(null);
   useEffect(() => {
     let live = true;
     decode(src).then((b) => live && setBuffer(b)).catch(() => {});
@@ -49,12 +58,13 @@ export function Waveform({ src, width, from = 0, length, height = 34, colour = '
     const c = canvas.current;
     if (!c || !buffer) return;
     c.width = Math.max(1, Math.min(8000, Math.round(width))); c.height = height;
-    const g = c.getContext('2d')!, data = buffer.getChannelData(0);
-    const first = from * buffer.sampleRate, per = ((length ?? buffer.duration) * buffer.sampleRate) / c.width, middle = height / 2;
+    const g = c.getContext('2d')!, { data, rate } = buffer;
+    const first = from * rate, per = ((length ?? buffer.duration) * rate) / c.width, middle = height / 2;
     g.fillStyle = colour;
     for (let x = 0; x < c.width; x++) {
       let peak = 0;
-      for (let i = Math.floor(first + x * per); i < first + (x + 1) * per; i += 16) peak = Math.max(peak, Math.abs(data[i] ?? 0));
+      for (let i = Math.floor(first + x * per), end = Math.max(i + 1, first + (x + 1) * per); i < end; i++) peak = Math.max(peak, data[i] ?? 0);
+      peak /= 255;
       g.fillRect(x, middle - peak * (middle - 1), 1, Math.max(1, peak * (height - 2)));
     }
   }, [buffer, width, from, length, height, colour]);

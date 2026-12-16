@@ -9,7 +9,7 @@ You are the editor, not a decorator. Every cut, move and word must earn its plac
 
 ## Order of work
 
-**Start with `references/watch-then-plan.md`: watch every frame, plan, then edit.** Before designing anything that goes on screen, read `../taste/SKILL.md`.
+**Start with `references/watch-then-plan.md`: understand what is said and shown (`brain`), ask, agree a plan, then edit.** Before designing anything that goes on screen, read `../taste/SKILL.md`.
 
 1. **Intent.** One sentence: who watches, where (feed, site, deck), what they should do after.
 2. **Read what exists.** `production/shotlist.md` or `production/reverse.md`, the references, the person's recent edits.
@@ -35,7 +35,7 @@ Work through these in order. If the person has a saved style, read it first and 
 
 ## Work like the best editor in the room
 
-Be curious before you cut. What is this person really saying? Which line would make a stranger stop? What would they show a friend while saying it: a screen, a product, a receipt, a place? Ask for what you cannot know (see the job's "Ask first"), then commit to one clear look and carry it through.
+Be curious before you cut. What is this person really saying? Which line would make a stranger stop? What would they show a friend while saying it: a screen, a product, a receipt, a place? Ask for what you cannot know (see the job's "Ask"), agree the plan, then commit to one clear look and carry it through.
 
 ## Rules that always hold
 

@@ -1,5 +1,6 @@
 import { ALL_FORMATS, CanvasSink, Input, UrlSource } from 'mediabunny';
 import { useEffect, useState } from 'react';
+import { url } from './api.ts';
 
 // One sheet of small frames per video, decoded once with WebCodecs and kept by the browser.
 // The timeline and the library then draw from that single picture instead of asking for hundreds of stills.
@@ -10,6 +11,15 @@ const sheets = new Map<string, Promise<Sheet>>();
 /** One video is decoded at a time, so opening a project does not stall the page. */
 let queue: Promise<unknown> = Promise.resolve();
 
+/** `/comp/assets/x.mov` is asked of `/api/sheet?src=assets/x.mov` in the same studio. */
+async function fromServer(from: string) {
+  const src = new URL(from, location.href).pathname.split('/comp/')[1];
+  if (!src) return null;
+  const response = await fetch(url(`/api/sheet?src=${encodeURIComponent(decodeURIComponent(src))}`));
+  const about = response.ok && response.headers.get('x-sheet');
+  return about ? { about: JSON.parse(about) as Omit<Sheet, 'image'>, blob: response.blob() } : null;
+}
+
 async function decode(from: string): Promise<Sheet> {
   // The file's length is part of the name, so a replaced file gets a new sheet.
   const probe = await fetch(from, { headers: { range: 'bytes=0-0' } });
@@ -19,6 +29,14 @@ async function decode(from: string): Promise<Sheet> {
   const name = `/sprite/${encodeURIComponent(key)}`;
   const kept = await store?.match(name);
   if (kept) return { ...(JSON.parse(kept.headers.get('x-sheet')!) as Omit<Sheet, 'image'>), image: await createImageBitmap(await kept.blob()) };
+
+  // The server cuts one sheet per video with ffmpeg, from the light copy when there is one. Decoding in the browser is the way out when it cannot.
+  const made = await fromServer(from).catch(() => null);
+  if (made) {
+    const blob = await made.blob;
+    await store?.put(name, new Response(blob, { headers: { 'x-sheet': JSON.stringify(made.about) } })).catch(() => {});
+    return { ...made.about, image: await createImageBitmap(blob) };
+  }
 
   const input = new Input({ source: new UrlSource(new URL(from, location.href)), formats: ALL_FORMATS });
   try {

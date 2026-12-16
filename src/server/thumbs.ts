@@ -20,7 +20,7 @@ export async function thumbnail(root: string, file: string, at: number, height =
     await mkdir(folder, { recursive: true });
     const part = `${out}.${process.pid}.${Math.random().toString(36).slice(2)}.jpg`;
     const still = /\.(png|jpe?g|webp|gif|avif)$/i.test(file);
-    await run(FFMPEG, ['-v', 'error', '-y', ...(still ? [] : ['-ss', String(time)]), '-i', file, '-frames:v', '1', '-vf', `scale=-2:${height}`, '-q:v', '5', part]);
+    await run(FFMPEG, ['-v', 'error', '-y', ...(still ? [] : ['-noaccurate_seek', '-ss', String(time)]), '-i', file, '-frames:v', '1', '-vf', `scale=-2:${height}`, '-q:v', '5', part]);
     await rename(part, out);
   } finally { const next = waiting.shift(); if (next) next(); else busy--; }
   return out;
