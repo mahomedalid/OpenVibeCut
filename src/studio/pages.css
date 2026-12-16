@@ -226,3 +226,13 @@ a.spot:hover { filter: brightness(1.08); }
 .rail a.item.coffee { height: 42px; margin: -4px 0 4px; border-radius: 12px; justify-content: center; gap: 8px; background: var(--accent-bg); color: var(--accent); font-weight: 600; text-decoration: none; }
 .rail a.item.coffee span { flex: none; } .rail a.item.coffee:hover { background: var(--accent); color: var(--on-accent, #fff); }
 .hub--folded .rail a.item.coffee span { display: none; }
+
+/* A video being exported: a light runs round its picture, with how far it is. */
+@property --export-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.video.exporting .thumb::after { content: ''; position: absolute; inset: 0; z-index: 2; padding: 3px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--export-turn), color-mix(in srgb, var(--accent) 25%, transparent) 0 55%, var(--accent) 85%, color-mix(in srgb, var(--accent) 25%, transparent));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: export-turn 1.8s linear infinite; }
+@keyframes export-turn { to { --export-turn: 360deg; } }
+.video .thumb .badge.export-state { right: auto; left: 8px; bottom: 6px; z-index: 3; }
+.video .about .export-detail { color: var(--accent); white-space: normal; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .video.exporting .thumb::after { animation: none; background: var(--accent); } }

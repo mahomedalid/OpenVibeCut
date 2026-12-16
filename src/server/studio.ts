@@ -2,7 +2,7 @@ import * as sponsors from './sponsors.ts';
 import { titleOf } from './title.ts';
 import { spawn } from 'node:child_process';
 import { createReadStream, createWriteStream, existsSync, watch } from 'node:fs';
-import { appendFile, mkdir, readFile, readdir, rename, stat, unlink, writeFile, copyFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, readdir, rename, rm, stat, unlink, writeFile, copyFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, join, resolve } from 'node:path';
@@ -29,6 +29,7 @@ import * as looks from './captionTemplates.ts';
 import { clear as clearCaptions, generate as generateCaptions, overview as captionOverview, restyle, current as currentCaptions, dressSome, light as lightCaptions, writeEngine as writeCaptions } from './subtitles.ts';
 import { PROMPT_LIMIT } from '../core/limits.ts';
 import { FFPROBE, HYPERFRAMES } from './exec.ts';
+import { footageFrames, frameFolder, framesIn, HOOK, renderStep, stepTimer, trimSharedCache, type Step } from './exportJob.ts';
 import { CLI } from './pkg.ts';
 
 // Studio: our editor for HTML (HyperFrames) compositions. Agents edit the files; this shows it live.
@@ -405,6 +406,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
   const pulse = setInterval(() => void summary().then((now) => { if (now !== heard) { heard = now; emit({ type: 'inbox' }); } }), 1000);
 
   let rendering = false;
+  let progress: { pct: number; detail?: string } | null = null;
   let matching = false;
   async function render(o: { fps: number; quality: string; format: string; resolution: string }) {
     const size = comp.readRoot(await readFile(join(root, 'index.html'), 'utf8'));
@@ -417,21 +419,48 @@ export async function openStudio(directory: string, reference?: string, hosted =
     const preset = presetFor(size.width, size.height, o.resolution);
     const resolution = preset ? ['--resolution', preset] : [];
     rendering = true;
+    progress = { pct: 0 };
     const output = `renders/export-${Date.now()}.${format}`;
-    const child = spawn(process.execPath, [HYPERFRAMES, 'render', '-o', output, '--fps', String(format === 'gif' ? 24 : fps), '--quality', quality, '--format', format, ...resolution], {
+    const rate = format === 'gif' ? 24 : fps;
+    // This export's frames go in a folder of their own, deleted when it ends: a long video needs many gigabytes.
+    let frames: string, total: number;
+    try { frames = await frameFolder(); total = await footageFrames(root, rate); } catch (error) { rendering = false; progress = null; throw error; }
+    void trimSharedCache();
+    const child = spawn(process.execPath, ['--import', HOOK, HYPERFRAMES, 'render', '-o', output, '--fps', String(rate), '--quality', quality, '--format', format, ...resolution], {
       cwd: root,
       windowsHide: true,
-      env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: FFPROBE },
+      env: { ...process.env, DO_NOT_TRACK: '1', HYPERFRAMES_NO_TELEMETRY: '1', HYPERFRAMES_FFMPEG_PATH: require('ffmpeg-static'), HYPERFRAMES_FFPROBE_PATH: FFPROBE, HYPERFRAMES_EXTRACT_CACHE_DIR: frames },
     });
-    let tail = '';
+    let tail = '', pct = 0, queued = false, step: Step | null = null, counting = false;
+    const timed = stepTimer();
+    const report = () => {
+      progress = { pct, ...(step ? { detail: timed(step) } : {}) };
+      emit({ type: 'render', ...progress, ...(queued ? { waiting: true } : {}) });
+    };
     const read = (data: Buffer) => {
       tail = (tail + data).slice(-2000);
-      const now = renderProgress(String(data));
-      if (now) emit({ type: 'render', ...now });
+      const now = renderProgress(String(data)), next = renderStep(String(data));
+      // While footage is read HyperFrames prints nothing more, so that step is counted from the frame folder.
+      if (next && !(step?.name === next.name && next.done === undefined)) step = next;
+      if (now) { pct = now.pct; queued = !!now.waiting; }
+      if (now || next) report();
     };
+    const count = setInterval(async () => {
+      if (step?.name !== 'Reading your footage' || counting || !total) return;
+      counting = true;
+      const done = await framesIn(frames);
+      if (step?.name === 'Reading your footage') { step = { name: step.name, done, total }; report(); }
+      counting = false;
+    }, 3000);
     child.stdout.on('data', read);
     child.stderr.on('data', read);
-    child.on('close', (code) => { rendering = false; emit(code === 0 ? { type: 'render', pct: 100, output } : { type: 'render', error: tail.slice(-300) }); });
+    child.on('close', (code) => {
+      clearInterval(count);
+      void rm(frames, { recursive: true, force: true }).catch(() => {});
+      rendering = false;
+      progress = null;
+      emit(code === 0 ? { type: 'render', pct: 100, output } : { type: 'render', error: tail.slice(-300) });
+    });
   }
 
   /** Whether any page of the video names this file: footage, music, or a picture inside a graphic. */
@@ -709,6 +738,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
   return {
     handle,
     busy: () => rendering,
+    exporting: () => progress,
     close: () => { clearInterval(pulse); watchers.forEach((w) => w.close()); timers.forEach(clearTimeout); listeners.forEach((r) => r.end()); },
   };
 }
