@@ -123,7 +123,8 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
   }, []);
   useEffect(() => {
     const v = video.current;
-    if (v && Math.abs(v.currentTime - time) > (props.playing ? 0.15 : 0.01)) v.currentTime = time;
+    // While playing, React hears the time only a few times a second: only a real drift is corrected.
+    if (v && Math.abs(v.currentTime - time) > (props.playing ? 0.6 : 0.01)) v.currentTime = time;
   }, [time, props.compare, props.playing]);
 
   // Which part of the frame is shown: everything, or one panel.

@@ -14,6 +14,10 @@ import { placeSound, refreshHelpers } from './sfx.ts';
 import * as effects from './effects.ts';
 import { effect as effectOf, EFFECTS } from '../effects/catalogue.ts';
 import { thumbnail } from './thumbs.ts';
+import { makeProxy, proxyFor, warm } from './proxy.ts';
+import { sheet as makeSheet } from './sheets.ts';
+import { peaks, RATE as PEAK_RATE } from './peaks.ts';
+import { deferFootage, REGISTER, WINDOW, WORKER } from './mediaWorker.ts';
 import { forward, queueEdit, queueMotion, PASSES } from './agentJobs.ts';
 import { projectStyle, read as readStyle } from './styles.ts';
 import { match as measureMatch } from './match.ts';
@@ -123,12 +127,16 @@ const hasSound = (file: string) => new Promise<boolean>((done) => {
 
 export const json = (res: ServerResponse, status: number, body: unknown) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); };
 
+const CHUNK = 4 * 1024 * 1024;
 export async function serve(req: IncomingMessage, res: ServerResponse, file: string, kind = extname(file)) {
   const info = await stat(file).catch(() => null);
   if (!info?.isFile()) return json(res, 404, { error: 'not found' });
   const headers: Record<string, string | number> = { 'content-type': TYPES[kind.toLowerCase()] ?? 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(kind.toLowerCase() === '.svg' ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}) };
   const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
-  const start = range ? Number(range[1]) : 0, end = range?.[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1;
+  // An open-ended range on sound or video gets a few megabytes, not the rest of the file. The browser asks again as it plays,
+  // and the connection is free in between: it only has six for this host, and a cut with many clips would otherwise hold them all.
+  const media = /^(video|audio)\//.test(TYPES[kind.toLowerCase()] ?? '');
+  const start = range ? Number(range[1]) : 0, end = range?.[2] ? Math.min(Number(range[2]), info.size - 1) : range && media ? Math.min(start + CHUNK - 1, info.size - 1) : info.size - 1;
   if (range && start > end) { res.writeHead(416); return res.end(); }
   if (range) headers['content-range'] = `bytes ${start}-${end}/${info.size}`;
   headers['content-length'] = Math.max(0, end - start + 1);
@@ -172,6 +180,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
   await mkdir(join(root, 'assets'), { recursive: true });
   const listeners = new Set<ServerResponse>();
   const emit = (event: unknown) => listeners.forEach((r) => r.write(`data: ${JSON.stringify(event)}\n\n`));
+  void warm(root, () => emit({ type: 'inbox' }));
   const files = async () => (await readdir(join(root, 'compositions'))).filter((f) => f.endsWith('.html')).sort().map((f) => `compositions/${f}`);
   const known = new Map<string, string>();
   for (const f of ['index.html', ...(await files())]) known.set(f, await readFile(join(root, f), 'utf8'));
@@ -471,6 +480,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
       try { await pipeline(req, createWriteStream(`${target}.part`)); await rename(`${target}.part`, target); }
       catch (error) { await unlink(`${target}.part`).catch(() => {}); throw error; }
       emit({ type: 'inbox' });
+      if (kind === 'video' && folder === 'assets') void makeProxy(root, `${folder}/${name}`, () => emit({ type: 'inbox' }));
       return json(res, 200, { kind, src: `${folder}/${name}` });
     }
     if (path === '/api/caption-templates' && req.method !== 'POST') {
@@ -638,10 +648,28 @@ export async function openStudio(directory: string, reference?: string, hosted =
       return json(res, 200, { still: await effects.still(root, Number(query.get('at')) || 0, query.get('cut') === '1') });
     }
     if (path === '/api/effects/world.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'max-age=86400' }); return res.end(await effects.worldScript()); }
+    if (path === '/api/peaks') {
+      const src = url.searchParams.get('src') ?? '', file = within(root, src);
+      if (!file || !existsSync(file) || !['video', 'audio'].includes(kindOf(file) ?? '')) return json(res, 404, { error: 'not found' });
+      // The light copy has the same sound and is quicker to read.
+      const data = await peaks(root, (kindOf(file) === 'video' && await proxyFor(root, src)) || file);
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': data.length, 'x-rate': String(PEAK_RATE), 'access-control-expose-headers': 'x-rate', 'cache-control': 'no-store' });
+      return void res.end(data);
+    }
+    if (path === '/api/sheet') {
+      const src = url.searchParams.get('src') ?? '', file = within(root, src);
+      if (!file || !existsSync(file) || kindOf(file) !== 'video') return json(res, 404, { error: 'not found' });
+      // The same file the preview plays, so the sheet matches what is on screen.
+      const made = await makeSheet(root, (await proxyFor(root, src)) ?? file);
+      const image = await readFile(made.image);
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': image.length, 'x-sheet': JSON.stringify(made.info), 'access-control-expose-headers': 'x-sheet', 'cache-control': 'no-store' });
+      return void res.end(image);
+    }
     if (path === '/api/thumb') {
       const file = within(root, url.searchParams.get('src') ?? '');
       if (!file || !existsSync(file) || !['video', 'image'].includes(kindOf(file) ?? '')) return json(res, 404, { error: 'not found' });
-      return serve(req, res, await thumbnail(root, file, Number(url.searchParams.get('t')) || 0));
+      const light = kindOf(file) === 'video' ? await proxyFor(root, url.searchParams.get('src') ?? '') : null;
+      return serve(req, res, await thumbnail(root, light ?? file, Number(url.searchParams.get('t')) || 0));
     }
     if (path.startsWith('/ref/')) {
       const found = (await references(root)).find((f) => f === `references/${path.slice(5)}`);
@@ -650,13 +678,28 @@ export async function openStudio(directory: string, reference?: string, hosted =
     if (path === '/api/match') { try { return json(res, 200, JSON.parse(await readFile(join(root, 'production/match.json'), 'utf8'))); } catch { return json(res, 200, {}); } }
     if (path.startsWith('/match/')) { const file = within(root, `production/match/${path.slice('/match/'.length)}`); return file ? serve(req, res, file) : json(res, 404, { error: 'not found' }); }
     if (path === '/reference.mp4') { const video = await referenceVideo(); return video ? serve(req, res, video) : json(res, 404, {}); }
+    if (path === '/comp/sw.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
+      return void res.end(WORKER);
+    }
     if (path.startsWith('/comp/')) {
       const file = within(root, path.slice('/comp/'.length));
       if (!file || !existsSync(file)) return json(res, 404, { error: 'not found' });
       if (path === '/comp/index.html') {
-        const page = (await readFile(file, 'utf8')).replace('</body>', '<script src="/hf-runtime.js"></script></body>');
+        const page = (await readFile(file, 'utf8')).replace(/<head>/i, (h) => h + (REGISTER)).replace('</body>', '<script src="/hf-runtime.js"></script>' + WINDOW + '</body>');
         res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
         return void res.end(page);
+      }
+      const rel = path.slice('/comp/'.length);
+      if (/^compositions\/[^/]+\.html$/.test(rel)) {
+        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
+        return void res.end(deferFootage(await readFile(file, 'utf8')));
+      }
+      // Heavy footage plays from its light copy; the original is only read when rendering.
+      if (/^assets\/[^/]+\.(mp4|mov|m4v|webm|mkv)$/i.test(rel)) {
+        const light = await proxyFor(root, rel);
+        if (light) return serve(req, res, light, '.mp4');
+        void makeProxy(root, rel, () => emit({ type: 'inbox' }));
       }
       return serve(req, res, file);
     }

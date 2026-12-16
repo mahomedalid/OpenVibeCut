@@ -51,7 +51,7 @@ export const DEFAULTS: CaptionSettings = {
   words: '', template: '', script: '',
   style: { words: 3, chars: 18, letters: 'spoken', place: 'low', size: 84, punctuation: 'trim', look: 'modern', motion: '' },
   timing: { lead: 0.02, hold: 0.3 },
-  cuts: { fillers: true, gap: 0.3, sensitivity: 'normal', before: 0.08, after: 0.14, punch: 'alternate', punchScale: 1.18 },
+  cuts: { fillers: true, gap: 0.3, sensitivity: 'normal', before: 0.08, after: 0.14, punch: 'off', punchScale: 1.18 },
 };
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed as readonly string[]).includes(v as string) ? (v as T) : fallback;

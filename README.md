@@ -14,10 +14,11 @@ Add your footage and say what you want. Your agent cuts, captions, frames and an
 
 | | |
 | --- | --- |
-| **Cuts** | Joins your clips and removes pauses, filler words and retakes. Split, trim, delete or restore any shot. |
+| **Understands first** | Your agent hears every take and measures every frame, sees a picture of every sentence, finds retakes and notes you left for the editor, then asks and plans with you before it edits. |
+| **Cuts** | Joins your clips and removes pauses, filler words and retakes, or cuts to your agent's paper edit on word edges, keeping the best take. B-roll moves with its words. Split, trim, delete or restore any shot. |
 | **Timeline** | Video, captions, graphics, camera, sound and music, each on its own track. |
 | **Captions** | Timed to every word: 67 styles and 21 animations. Fix any word, and set colour, font and spacing per caption. |
-| **Camera** | Push-ins, punch-ins and zooms, shot by shot. |
+| **Camera** | Push-ins, punch-ins and zooms, shot by shot, and a camera that follows the action in a screen recording. |
 | **Effects** | 103 built in: cards, social posts, effects that go behind you, scenes, carousels, transitions and moving backgrounds. |
 | **Motion graphics** | Launch films, product demos and remakes of a reference, built as editable layers. |
 | **Sound** | Effects placed on what happens on screen, and your own music under the voice. |

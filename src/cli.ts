@@ -16,6 +16,7 @@ const HELP = `OpenVibeCut
   openvibecut say <composition-dir> "message" [element-id]   tell the studio what you are doing
   openvibecut agent <projects-dir> [--wait 600]      connect your agent: take style-study and editing jobs
   openvibecut cut <project-dir> [--clips a,b]        join talking clips and remove pauses, fillers and retakes
+  openvibecut cut <project-dir> --spans "part-1.mov 24.0-38.9 +0.5; ..." (or @file)   cut to your paper edit, on word edges, in that order
   openvibecut inbox <composition-dir> [--wait 600]  read requests typed in the studio
       say and inbox accept --agent "name" --model "name" (agent is auto-detected for Claude Code and Codex)
   openvibecut crew <composition-dir> join --role all | writer,director,builder,editor,critic
@@ -38,6 +39,8 @@ const HELP = `OpenVibeCut
   openvibecut captions-templates <composition-dir> [--save --name N --note N --look '{json}' | --delete id]   list, make or remove caption looks
   openvibecut context <composition-dir>             print who the videos are for and the brand, and copy the brand files into the project
   openvibecut watch  <project-dir>                  first step: every frame of the footage measured, sheets to look at, a plan to fill in
+  openvibecut focus <project-dir> --focus "t zoom x y; ..." (or @file; empty to clear)   where the camera looks over the whole cut, from what is said and seen
+  openvibecut brain <project-dir> [build|summary|find "words"|at T|decide --what W --why Y [--at T]] [--take FILE]   what was said and shown, with times; the decisions log
   openvibecut outline <composition-dir>            every clip with its times and words, in a few lines
   openvibecut review <composition-dir>             pacing, reading time, safe areas, empty slots, sound
   openvibecut stills <composition-dir> [--at 3,8.5]  one sheet of pictures of the edit, without rendering it
@@ -52,7 +55,7 @@ const HELP = `OpenVibeCut
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { style: { type: 'string' }, animation: { type: 'string' }, place: { type: 'string' }, text: { type: 'string' }, set: { type: 'string' }, mark: { type: 'string' }, content: { type: 'string' }, why: { type: 'string' }, length: { type: 'string' }, strength: { type: 'string' }, clips: { type: 'string' }, move: { type: 'string' }, scale: { type: 'string' }, keep: { type: 'string' }, colour: { type: 'string' }, base: { type: 'string' }, font: { type: 'string' }, spacing: { type: 'string' }, add: { type: 'string' }, remove: { type: 'string' }, volume: { type: 'string' }, file: { type: 'string' }, crop: { type: 'string' }, out: { type: 'string' }, every: { type: 'string' }, shot: { type: 'string' }, at: { type: 'string' }, save: { type: 'boolean' }, delete: { type: 'string' }, name: { type: 'string' }, note: { type: 'string' }, look: { type: 'string' }, source: { type: 'string', multiple: true }, replace: { type: 'boolean' }, platform: { type: 'string' }, clear: { type: 'boolean' }, ratio: { type: 'string' }, template: { type: 'string' }, port: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, format: { type: 'string' }, quality: { type: 'string' }, wait: { type: 'string' }, agent: { type: 'string' }, model: { type: 'string' }, role: { type: 'string' }, id: { type: 'string' }, task: { type: 'string' }, title: { type: 'string' }, brief: { type: 'string' }, files: { type: 'string' }, to: { type: 'string' } },
+  options: { style: { type: 'string' }, animation: { type: 'string' }, place: { type: 'string' }, text: { type: 'string' }, set: { type: 'string' }, mark: { type: 'string' }, content: { type: 'string' }, why: { type: 'string' }, length: { type: 'string' }, strength: { type: 'string' }, clips: { type: 'string' }, move: { type: 'string' }, scale: { type: 'string' }, keep: { type: 'string' }, colour: { type: 'string' }, base: { type: 'string' }, font: { type: 'string' }, spacing: { type: 'string' }, add: { type: 'string' }, remove: { type: 'string' }, volume: { type: 'string' }, file: { type: 'string' }, crop: { type: 'string' }, out: { type: 'string' }, every: { type: 'string' }, shot: { type: 'string' }, at: { type: 'string' }, save: { type: 'boolean' }, delete: { type: 'string' }, name: { type: 'string' }, note: { type: 'string' }, look: { type: 'string' }, source: { type: 'string', multiple: true }, replace: { type: 'boolean' }, platform: { type: 'string' }, clear: { type: 'boolean' }, ratio: { type: 'string' }, template: { type: 'string' }, port: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, format: { type: 'string' }, quality: { type: 'string' }, wait: { type: 'string' }, agent: { type: 'string' }, model: { type: 'string' }, role: { type: 'string' }, id: { type: 'string' }, task: { type: 'string' }, title: { type: 'string' }, brief: { type: 'string' }, files: { type: 'string' }, to: { type: 'string' }, what: { type: 'string' }, take: { type: 'string' }, spans: { type: 'string' }, focus: { type: 'string' } },
 });
 const [command, directory, input, extra] = positionals;
 
@@ -89,6 +92,12 @@ if (command === 'home') {
   const { readFile, readdir } = await import('node:fs/promises');
   try {
     const saved = clean(await readFile(join(dirname(root), '.captions.json'), 'utf8').then(JSON.parse, () => undefined));
+    if (values.spans) {
+      const { cutTo } = await import('./server/autocut.ts');
+      const made = await cutTo(root, values.spans.startsWith('@') ? await readFile(resolve(values.spans.slice(1)), 'utf8') : values.spans, saved);
+      console.log(`${made.cuts} clips on word edges, ${made.seconds}s. Graphics, sounds and captions were kept; check captions still sit on their words.${made.moved.length ? ` B-roll moved with its words: ${made.moved.join(', ')}.` : ''}${made.dropped.length ? ` B-roll removed because its words were cut: ${made.dropped.join(', ')}.` : ''}${made.cameraCleared ? ' The camera moves were timed to the old cut and were cleared: set them again with focus.' : ''}`);
+      process.exit(0);
+    }
     const style = await projectStyle(root);
     const clips = values.clips ? values.clips.split(',').filter(Boolean) : (await readdir(join(root, 'assets'))).filter((f) => /\.(mp4|mov|webm|m4v|mkv)$/i.test(f)).sort().map((f) => `assets/${f}`);
     if (!clips.length) throw new Error('there are no video clips in assets/');
@@ -117,6 +126,24 @@ if (command === 'home') {
 } else if (command === 'watch') {
   const { watch } = await import('./server/watch.ts');
   try { console.log(await watch(directory)); } catch (e) { console.error((e as Error).message); process.exit(1); }
+} else if (command === 'focus') {
+  const { camera } = await import('./server/camera.ts'), { readFile } = await import('node:fs/promises');
+  try {
+    const text = values.focus ?? '';
+    const n = await camera(resolve(positionals[1] ?? '.'), text.startsWith('@') ? await readFile(resolve(text.slice(1)), 'utf8') : text);
+    console.log(n ? `${n} camera keys on the cut.` : 'The camera holds the full picture.');
+  } catch (error) { console.error((error as Error).message); process.exit(1); }
+} else if (command === 'brain') {
+  const brain = await import('./server/brain.ts');
+  const [action = 'summary', ...rest] = positionals.slice(2);
+  try {
+    if (action === 'build') console.log(await brain.build(directory, (line) => console.error(line)));
+    else if (action === 'summary') console.log(await brain.summary(directory, { take: values.take }));
+    else if (action === 'find') console.log(await brain.findIn(directory, rest.join(' ')));
+    else if (action === 'at') console.log(await brain.at(directory, Number(rest[0] ?? values.at)));
+    else if (action === 'decide') console.log(await brain.decide(directory, values.what ?? '', values.why ?? '', values.at === undefined ? undefined : Number(values.at)));
+    else throw new Error('brain build | summary | find "words" | at SECONDS | decide --what "..." --why "..."');
+  } catch (e) { console.error((e as Error).message); process.exit(1); }
 } else if (command === 'outline') {
   const { outline } = await import('./server/outline.ts');
   console.log(await outline(resolve(directory)));

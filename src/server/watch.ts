@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { FFMPEG, FFPROBE, run } from './exec.ts';
 import { between } from './frames.ts';
 import { palette } from './palette.ts';
+import { summary } from './brain.ts';
 
 const WIDE = 160, TILES = 20, MOST = 100;
 export interface Seen { fps: number; frames: number; cuts: number[]; lively: [number, number][]; bright: number; top: number; low: number }
@@ -100,7 +101,9 @@ export async function watch(directory: string) {
   const colours = await palette(root);
   lines.push('## Colour', '', `Key words: ${keyColour(colours.accent)}. Text: ${colours.text}. Dark ground: ${colours.ground}. A brand colour wins.`, '');
   const words = said(await readFile(join(root, 'compositions/captions.html'), 'utf8').catch(() => ''));
-  lines.push('## Said', '', ...(words.length ? words : ['No transcript yet: run `captions` first, then `watch` again.']), '');
+  // Without captions, the content brain has the words, with a picture for every sentence.
+  const heard = words.length ? '' : await summary(root).catch(() => '');
+  lines.push('## Said', '', ...(words.length ? words : heard && !heard.startsWith('Nothing heard') ? [heard] : ['Nothing heard yet: run `brain . build`, then `watch` again.']), '');
   await writeFile(join(root, 'production/watch.md'), lines.join('\n'));
   await writeFile(join(root, 'production/plan.md'), PLAN, { flag: 'wx' }).catch((e) => { if (e.code !== 'EEXIST') throw e; });
   return lines.join('\n');

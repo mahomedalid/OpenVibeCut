@@ -71,7 +71,15 @@ Work shot by shot, in this loop:
 
 ## Edit like a pro
 
-**First watch, then plan, then edit.** Run `node {{CLI}} captions .` if there are none, then `node {{CLI}} watch .`: it measures every frame of the footage. Open every sheet it lists, fill `production/plan.md` and show it before changing the video.
+**Understand, ask, plan, then edit.** Change nothing in the video until the person agrees a plan (a small change, such as a word, a trim or one move, needs none of this).
+
+1. **The content.** `node {{CLI}} brain . build` hears every take and measures every frame once, and prints every sentence with its time in the take and in the edit, what the screen does while it is said and a picture of it (`production/brain/stills/`: open every sheet, and judge each line by what is heard and seen together), lines said more than once (retakes: pick the best), lines that sound like notes to the editor ("cut this portion": instructions, not content), long pauses, and where the action is on screen. `brain . find "words"` finds where something was said; `brain . at 12.5` tells what is said and shown at a moment. Then `node {{CLI}} watch .` and open every sheet it lists. Write `production/brain/understanding.md`: what the video is and who it is for, its sections with times, the line that matters most, the retakes and the best take of each, the notes to the editor.
+2. **The request.** One line in it: what the person asked, where (anchored to what is said, never to clip numbers), how it should feel, and which style it follows (their saved style, `context .`, their own words).
+3. **Ask** what only they can answer (see "Ask, never decide for them"), one question at a time.
+4. **Plan.** `production/plan.md`, one row per change: the words and take time it is anchored to, what, why. Show it with `say . "ask: Plan: ... | Go ahead (recommended) | Change the plan"` and wait for a yes.
+5. **Edit** to the plan, from the same words and pictures. Cut to a paper edit, the lines to keep in order by take time: `node {{CLI}} cut . --spans "part-1.mov 24.0-38.9 +0.5; part-2.mov 50.1-64.3"` (word edges; graphics and sounds stay). Then the camera, from where the action is while each line is said: `node {{CLI}} focus . --focus "12.5 1.5 0.3 0.7; 15 1 0.5 0.5"` (edit time, zoom, x, y); a new cut clears it. Write each decision down: `node {{CLI}} brain . decide --what "..." --why "..." --at 12.5`.
+
+When the person refers to something said ("when I say X, add Y"), find it with `brain . find "X"` and work from that time.
 
 Before your first change read `{{SKILL}}` and the references it points to: shots and angles, cutting, UGC, sound and colour, reverse engineering. Apply it to every edit.
 Check your cut with `node {{CLI}} review .` and fix or explain each line it prints.

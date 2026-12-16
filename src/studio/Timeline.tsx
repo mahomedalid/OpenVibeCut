@@ -1,10 +1,11 @@
 import { Select } from './Select.tsx';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clock, type Clip, type Model, type Op, type Panel, type Sound } from './api.ts';
 import { EFFECTS } from '../effects/catalogue.ts';
 import { Filmstrip, Waveform } from './Filmstrip.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { clipName, MOVES, shots, soundName, time as at } from './plain.ts';
+import { playhead } from './playhead.ts';
 import { pack, rows, shotOf, type Bar } from './timelineModel.ts';
 
 const SFX = ['whoosh', 'pop', 'click', 'ding', 'boom', 'riser'];
@@ -17,10 +18,23 @@ interface Props {
   onOp(op: Op | { type: 'sound-add'; kind: string; at: number } | { type: 'sound-set'; id: string; start?: number; volume?: number } | { type: 'sound-remove'; id: string }): void;
   onAudio(): void;
 }
+/** Pixels for each second when a video is too long to fit: wide enough to see a cut and its thumbnails. */
+const READABLE = 60;
 type Mode = 'move' | 'left' | 'right';
 interface Drag { panel: Panel; clip: Clip; mode: Mode; x: number; next: Clip }
 
-export function Timeline(props: Props) {
+/** While playing, a new time alone does not draw the timeline again: the playhead moves by itself (see playhead.ts).
+ * Callbacks are compared by kind, not by identity: the editor makes new ones on every draw. */
+export const Timeline = memo(TimelineView, (a, b) => {
+  for (const key of Object.keys(b) as (keyof Props)[]) {
+    if (key === 'time' || typeof b[key] === 'function') continue;
+    if (key === 'flash') { if (a.flash?.ids.join() !== b.flash?.ids.join() || a.flash?.until !== b.flash?.until) return false; continue; }
+    if (a[key] !== b[key]) return false;
+  }
+  return b.playing || a.time === b.time;
+});
+
+function TimelineView(props: Props) {
   const { model, time } = props;
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(900);
@@ -35,22 +49,50 @@ export function Timeline(props: Props) {
     observer.observe(scroller.current!);
     return () => observer.disconnect();
   }, []);
-  // At zoom 1 the whole video fits.
-  const span = Math.max(100, (width - HEAD - 14) * zoom);
-  const px = span / model.duration;
+  // At zoom 1 a short video fills the width, and a long one keeps a readable size and scrolls, instead of squeezing everything in.
+  // "Fit" is the one way to see all of it at once.
+  const fit = Math.max(100, width - HEAD - 14) / model.duration;
+  const base = Math.max(READABLE, fit);
+  const least = fit / base;
+  const px = base * zoom;
+  const span = px * model.duration;
   const tracks = useMemo(() => rows(model), [model]);
 
-  // The view follows the playhead: it turns the page while playing, and goes to wherever a click elsewhere sent it.
+  // Only the bars in view, and a screen either side, are drawn: a long cut has hundreds, each with its own filmstrip.
+  const [view, setView] = useState({ left: 0, width: 2000 });
   useEffect(() => {
     const el = scroller.current!;
-    const x = time * px, seen = el.clientWidth - HEAD - 40;
-    if (x < el.scrollLeft || x > el.scrollLeft + seen) el.scrollLeft = Math.max(0, x - (props.playing ? 40 : seen / 2));
-  }, [time, props.playing]);
+    let id = 0;
+    const read = () => { id = 0; setView((v) => (Math.abs(v.left - el.scrollLeft) < el.clientWidth / 4 && v.width === el.clientWidth ? v : { left: el.scrollLeft, width: el.clientWidth })); };
+    const later = () => { if (!id) id = requestAnimationFrame(read); };
+    read();
+    el.addEventListener('scroll', later, { passive: true });
+    return () => { el.removeEventListener('scroll', later); cancelAnimationFrame(id); };
+  }, [width]);
+
+  // The playhead, the clock and the view follow the time every frame, drawn by hand: React only hears it a few times a second.
+  // The view turns the page while playing, and goes to wherever a click elsewhere sent it.
+  const line = useRef<HTMLDivElement>(null), shown = useRef<HTMLElement>(null);
+  const follow = useRef({ px, playing: props.playing });
+  follow.current = { px, playing: props.playing };
+  useLayoutEffect(() => {
+    const draw = (t: number, scroll = true) => {
+      const el = scroller.current, { px, playing } = follow.current;
+      if (line.current) line.current.style.transform = `translateX(${t * px}px)`;
+      if (shown.current) shown.current.textContent = at(t);
+      if (!el || !scroll) return;
+      const x = t * px, seen = el.clientWidth - HEAD - 40;
+      if (x < el.scrollLeft || x > el.scrollLeft + seen) el.scrollLeft = Math.max(0, x - (playing ? 40 : seen / 2));
+    };
+    draw(playhead.get(), false);
+    return playhead.on((t) => draw(t));
+  }, [px, props.playing]);
 
   // Pinch, or Ctrl/Cmd with the wheel, zooms about the moment under the cursor.
   const anchor = useRef<{ t: number; x: number } | null>(null);
-  const scale = useRef(px);
+  const scale = useRef(px), floor = useRef(least);
   scale.current = px;
+  floor.current = least;
   useEffect(() => {
     const el = scroller.current!;
     const wheel = (e: WheelEvent) => {
@@ -58,7 +100,7 @@ export function Timeline(props: Props) {
       e.preventDefault();
       const x = e.clientX - el.getBoundingClientRect().left - HEAD;
       anchor.current = { t: (el.scrollLeft + x) / scale.current, x };
-      setZoom((z) => Math.max(1, Math.min(20, z * Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * 0.01))));
+      setZoom((z) => Math.max(floor.current, Math.min(20, z * Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * 0.01))));
     };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
@@ -104,7 +146,7 @@ export function Timeline(props: Props) {
     return () => window.removeEventListener('keydown', press);
   }, [!!drag]);
 
-  const edges = (skip: string) => [0, model.duration, time, ...model.panels.flatMap((p) => p.clips.filter((c) => c.id !== skip).flatMap((c) => [c.start, c.start + c.duration]))];
+  const edges = (skip: string) => [0, model.duration, playhead.get(), ...model.panels.flatMap((p) => p.clips.filter((c) => c.id !== skip).flatMap((c) => [c.start, c.start + c.duration]))];
   const snapped = (t: number, skip: string) => edges(skip).find((e) => Math.abs(e - t) * px < 7) ?? Math.round(t * 60) / 60;
 
   function move(e: React.PointerEvent) {
@@ -134,7 +176,8 @@ export function Timeline(props: Props) {
   const owner = (id: string | null) => all.find((s) => s.clip.id === id || s.panel.clips.some((c) => c.id === id && c.follows === s.clip.id));
   /** Split acts on the selected shot when the playhead is in it, otherwise on the shot under the playhead. */
   const picked = owner(props.selected);
-  const toSplit = picked && live(picked.clip) ? picked : all.find((s) => live(s.clip));
+  const under = (t: number) => { const on = (c: Clip) => t >= c.start && t < c.start + c.duration; return picked && on(picked.clip) ? picked : all.find((s) => on(s.clip)); };
+  const toSplit = under(time);
   const sound = model.sounds.find((s) => !props.selected && s.id === heard);
   const captions = model.panels.find((p) => p.name === 'captions');
   const added = model.panels.flatMap((panel) => panel.elements.filter((e) => e.id === props.selected && e.added).map((e) => ({ panel, e })))[0];
@@ -153,7 +196,8 @@ export function Timeline(props: Props) {
       : clipPicked ? { type: 'remove-clip', file: clipPicked.panel.file, id: clipPicked.c.id } : null;
     if (op) { props.onSelect(null); props.onOp(op); }
   }
-  const split = () => { if (toSplit) props.onOp({ type: 'split', file: toSplit.panel.file, id: toSplit.clip.id, at: +time.toFixed(2) }); };
+  // Asked at the moment of the split: while playing, this view is not drawn again for every new time.
+  const split = () => { const t = playhead.get(), s = under(t); if (s) props.onOp({ type: 'split', file: s.panel.file, id: s.clip.id, at: +t.toFixed(2) }); };
   const removable = !!(musicSelected || sound || picked || added || clipPicked);
 
   const keys = useRef({ split, remove, removable });
@@ -169,8 +213,8 @@ export function Timeline(props: Props) {
   }, []);
 
   const stops = [0, ...tracks.cuts, model.duration];
-  const previous = () => props.onSeek([...stops].reverse().find((t) => t < time - 0.15) ?? 0);
-  const following = () => props.onSeek(stops.find((t) => t > time + 0.05) ?? model.duration);
+  const previous = () => props.onSeek([...stops].reverse().find((t) => t < playhead.get() - 0.15) ?? 0);
+  const following = () => props.onSeek(stops.find((t) => t > playhead.get() + 0.05) ?? model.duration);
 
   const step = [0.25, 0.5, 1, 2, 5, 10, 30].find((s) => s * px > 64) ?? 60;
   const flashing = props.flash && Date.now() < props.flash.until ? props.flash.ids : [];
@@ -266,6 +310,11 @@ export function Timeline(props: Props) {
   const graphics = pack(tracks.scenes.flat().filter((b) => !b.panel.clips.some((c) => c.follows === b.clip.id && c.footage) && (b.panel.name !== 'cut' || b.panel.elements.some((e) => e.clip === b.clip.id && e.text?.trim())))
     .map((b) => ({ ...b, text: clipName(model, b.panel, b.clip) })));
 
+  const seen = (b: { start: number; duration: number; clip?: Clip }) => {
+    if (b.clip && (b.clip.id === drag?.clip.id || b.clip.id === props.selected)) return true;
+    const from = (view.left - view.width) / px - 1, to = (view.left + 2 * view.width) / px + 1;
+    return b.start + b.duration >= from && b.start <= to;
+  };
   const lane = (key: string, kind: string, head: React.ReactNode, children: React.ReactNode) => (
     <div className={`lane row-${kind}`} key={key}>
       <div className="head" style={{ width: HEAD }}>{head}</div>
@@ -273,7 +322,7 @@ export function Timeline(props: Props) {
     </div>
   );
   const group = (kind: string, icon: IconName, name: string, list: Bar[][], draw: (b: Bar) => React.ReactNode, head?: React.ReactNode) =>
-    (list.length ? list : [[]]).map((row, i) => lane(`${kind}${i}`, kind, i ? null : head ?? <span title={name}><Icon name={icon} />{name}</span>, row.map(draw)));
+    (list.length ? list : [[]]).map((row, i) => lane(`${kind}${i}`, kind, i ? null : head ?? <span title={name}><Icon name={icon} />{name}</span>, row.filter(seen).map(draw)));
 
   const sfx = (s: Sound) => {
     const start = slide?.id === s.id ? slide.start : s.start;
@@ -300,13 +349,13 @@ export function Timeline(props: Props) {
           <button type="button" className="icon-button" aria-label="Previous cut" title="Previous cut" onClick={previous}><Icon name="start" /></button>
           <button type="button" className="play" id="play" aria-label={props.playing ? 'Pause' : 'Play'} onClick={props.onToggle}><Icon name={props.playing ? 'pause' : 'play'} /></button>
           <button type="button" className="icon-button" aria-label="Next cut" title="Next cut" onClick={following}><Icon name="end" /></button>
-          <span id="clock"><b>{at(time)}</b> / {at(model.duration)}</span>
+          <span id="clock"><b ref={shown}>{at(playhead.get())}</b> / {at(model.duration)}</span>
         </div>
         <div>
-          <button type="button" className="icon-button" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom / 1.6))}><Icon name="minus" /></button>
-          <input type="range" className="zoom" aria-label="Zoom" min={0} max={1} step={0.01} value={Math.log(zoom) / Math.log(20)} onChange={(e) => setZoom(20 ** +e.target.value)} />
+          <button type="button" className="icon-button" aria-label="Zoom out" disabled={zoom <= least} onClick={() => setZoom(Math.max(least, zoom / 1.6))}><Icon name="minus" /></button>
+          <input type="range" className="zoom" aria-label="Zoom" min={0} max={1} step={0.01} value={Math.max(0, Math.log(zoom) / Math.log(20))} onChange={(e) => setZoom(20 ** +e.target.value)} />
           <button type="button" className="icon-button" aria-label="Zoom in" disabled={zoom >= 20} onClick={() => setZoom(Math.min(20, zoom * 1.6))}><Icon name="plus" /></button>
-          <button type="button" className="tool" onClick={() => setZoom(1)}>Fit</button>
+          <button type="button" className="tool" onClick={() => setZoom(least)}>Fit</button>
 
         </div>
       </div>
@@ -319,14 +368,14 @@ export function Timeline(props: Props) {
           {tracks.effects.length > 0 && group('effects', 'wand', 'Effects', tracks.effects, effectBar)}
           {open && tracks.layers.map((row, i) => lane(`layer${i}`, 'layers', null, row.map((b) => inside(b, 'ly'))))}
           {group('video', 'video', 'Video', tracks.video, videoBar)}
-          {tracks.video.flat().some(shotFor) && lane('camera', 'camera', <span title="Camera"><Icon name="camera" />Camera</span>, tracks.video.flat().map(cameraBar))}
+          {tracks.video.flat().some(shotFor) && lane('camera', 'camera', <span title="Camera"><Icon name="camera" />Camera</span>, tracks.video.flat().filter(seen).map(cameraBar))}
           {lane('sfx', 'sounds', <div className="add-sound">
             <Icon name="wave" />Sound
-            <Select compact label="Add a sound effect at the playhead" value={"" as string} onChange={(value) => props.onOp({ type: "sound-add", kind: value, at: +time.toFixed(2) })} options={SFX.map((value) => ({ value, label: value }))} placeholder="Sounds"/></div>, <>{tracks.video.flat().map(voiceBar)}{model.sounds.map(sfx)}</>)}
+            <Select compact label="Add a sound effect at the playhead" value={"" as string} onChange={(value) => props.onOp({ type: "sound-add", kind: value, at: +playhead.get().toFixed(2) })} options={SFX.map((value) => ({ value, label: value }))} placeholder="Sounds"/></div>, <>{tracks.video.flat().map(voiceBar)}{model.sounds.map(sfx)}</>)}
           {lane('music', 'music', <span title="Music"><Icon name="music" />Music</span>, model.audio
             ? <button type="button" className={`song${heard === 'music' ? ' on' : ''}`} aria-label="Select music track" aria-pressed={musicSelected} onPointerDown={(e) => e.stopPropagation()} onClick={() => { props.onSelect(null); setHeard('music'); }}><Waveform src={model.audio.src} width={span} height={22} /><span className="song__name">{soundName(model.audio.src)}</span></button>
             : <button type="button" className="no-song" onPointerDown={(e) => e.stopPropagation()} onClick={props.onAudio}><Icon name="plus" />Add music</button>)}
-          <div className="playhead" style={{ left: HEAD + time * px }} />
+          <div className="playhead" ref={line} style={{ left: HEAD, transform: `translateX(${playhead.get() * px}px)` }} />
           <div className="ghost" ref={ghost} hidden><b /></div>
           {drag && drag.next !== drag.clip && <div className="guide" style={{ left: HEAD + (drag.mode === 'right' ? drag.next.start + drag.next.duration : drag.next.start) * px }}>
             <b>{drag.mode === 'move' ? clock(drag.next.start) : `${drag.next.duration.toFixed(2)} s`}</b></div>}

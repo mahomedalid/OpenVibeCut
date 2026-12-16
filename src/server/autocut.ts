@@ -1,10 +1,11 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { alignToScript, applyWords, audioFilter, clean, DEFAULTS, engines, plan, type CaptionSettings, spokenCode } from './captions.ts';
 import { FFMPEG, FFPROBE, HYPERFRAMES, run } from './exec.ts';
 import { build, ratioNear } from './templates.ts';
 import { dropRetakes } from './retakes.ts';
+import { proxyFor } from './proxy.ts';
 
 // A raw talking take becomes an edit: pauses and fillers cut out, punch-ins on the jumps. Captions are made afterwards in the editor.
 // Everything runs on this computer.
@@ -156,10 +157,107 @@ export async function recognise(file: string, settings: CaptionSettings = DEFAUL
   } finally { await rm(work, { recursive: true, force: true }); }
 }
 
+export interface Span { take: string; from: number; to: number; room?: number }
+const said = (w: Word) => Math.min(w.end, w.start + 0.9);
+/** The agent's paper edit, "take from-to [+room]; ...", in its order. */
+export function readSpans(text: string): Span[] {
+  return text.split(/[;\n]/).map((p) => p.trim()).filter(Boolean).map((p) => {
+    const m = /^(.+?)\s+([\d.]+)\s*-\s*([\d.]+)(?:\s*\+\s*([\d.]+))?$/.exec(p);
+    if (!m || !(Number(m[3]) > Number(m[2]))) throw new Error(`cannot read "${p}": write take from-to, like part-1.mov 24.0-38.9 (+0.5 for room after it)`);
+    return { take: m[1].replace(/^assets\//, ''), from: Number(m[2]), to: Number(m[3]), ...(m[4] ? { room: Number(m[4]) } : {}) };
+  });
+}
+/** Spans become clips that start and end on word edges, with the person's own cut settings: a pause longer than
+ *  `gap` inside a span is closed up, fillers (um, uh) are left out when they chose that, and each clip opens `before`
+ *  a word and closes `after` it. Short form wants these tight; they come from Settings or a studied style. */
+export function partsFor(spans: Span[], words: Record<string, Word[]>, cut: { gap: number; fillers: boolean; before: number; after: number } = DEFAULTS.cuts): Segment[] {
+  const out: Segment[] = [];
+  for (const span of spans) {
+    const list = words[span.take] ?? [];
+    const inside = list.map((w, i) => i).filter((i) => list[i].start >= span.from - 0.01 && list[i].start < span.to && !(cut.fillers && FILLER.test(list[i].text)));
+    const groups: number[][] = [];
+    for (const i of inside) { const g = groups.at(-1); const last = g?.at(-1); if (g && last !== undefined && list[i].start - said(list[last]) < cut.gap) g.push(i); else groups.push([i]); }
+    groups.forEach((g, n) => {
+      const a = g[0], b = g.at(-1)!, prev = list[a - 1], next = list[b + 1];
+      const start = Math.max(list[a].start - cut.before, prev ? said(prev) + 0.02 : 0);
+      let end = Math.min(said(list[b]) + cut.after, next ? next.start - 0.03 : said(list[b]) + 0.3);
+      if (n === groups.length - 1 && span.room) end = Math.min(end + span.room, next ? next.start - 0.05 : end + span.room);
+      out.push({ src: `assets/${span.take}`, start: +start.toFixed(3), end: +Math.max(end, start + 0.1).toFixed(3), words: g.map((i) => list[i]) });
+    });
+  }
+  return out;
+}
+
+/** B-roll and other footage laid over the talking take stay with the words under them: each keeps its place in the
+ *  take, and moves to where those words now play. If they were cut, it goes too, and is reported. */
+export function keepOverlays(before: string, after: string, parts: Segment[]) {
+  const attr = (tag: string, n: string) => new RegExp(`\\s${n}="([^"]*)"`).exec(tag)?.[1];
+  const tags = [...before.matchAll(/<video\b[^>]*>/g)].map((m) => m[0]);
+  const heard = tags.filter((t) => !/\smuted[\s>=]/.test(t)).map((t) => ({ take: attr(t, 'src') ?? '', at: Number(attr(t, 'data-start')), from: Number(attr(t, 'data-media-start') ?? 0), dur: Number(attr(t, 'data-duration')) }));
+  const overlays = [...before.matchAll(/ *<video\b[^>]*\smuted[\s>=][^>]*>\s*<\/video>\n?/g)].map((m) => m[0]).filter((t) => !/data-follows=/.test(t));
+  let at = 0;
+  const placedNow = parts.map((p) => { const o = { take: p.src ?? '', from: p.start, to: p.end, at }; at += p.end - p.start; return o; });
+  const moved: string[] = [], dropped: string[] = [], keep: string[] = [];
+  for (const tag of overlays) {
+    const id = attr(tag, 'id') ?? '?', t = Number(attr(tag, 'data-start')), dur = Number(attr(tag, 'data-duration'));
+    // Anchored by its middle, so one that starts a frame early, on the word before, still follows its own line.
+    const mid = t + dur / 2, under = heard.find((h) => mid >= h.at - 0.01 && mid < h.at + h.dur);
+    const src = under ? under.from + (mid - under.at) : NaN;
+    const now = under && placedNow.find((p) => p.take === under.take && src >= p.from - 0.05 && src < p.to);
+    if (!now) { dropped.push(id); continue; }
+    const start = +Math.max(0, now.at + (src - now.from) - dur / 2).toFixed(4);
+    keep.push(tag.replace(/(\sdata-start=")[^"]*/, `$1${start}`).replace(/(\sdata-duration=")[^"]*/, `$1${+Math.min(dur, at - start).toFixed(4)}`));
+    moved.push(id);
+  }
+  const close = /( {4}<\/div>\n {2}<\/div>\n {2}<script>)/;
+  return { html: keep.length && close.test(after) ? after.replace(close, keep.map((k) => (k.endsWith('\n') ? k : `${k}\n`)).join('') + '$1') : after, moved, dropped };
+}
+
+/** Cuts the video to the agent's paper edit. Only the cut changes: graphics, sounds and captions stay. */
+export async function cutTo(root: string, text: string, given: unknown = DEFAULTS) {
+  const settings = clean(given), spans = readSpans(text);
+  const words: Record<string, Word[]> = {};
+  for (const take of new Set(spans.map((s) => s.take))) words[take] = await recogniseOnce(join(root, 'assets', take), settings);
+  const parts = partsFor(spans, words, settings.cuts);
+  if (!parts.length) throw new Error('no words are said inside those spans');
+  const size = await probe(join(root, 'assets', spans[0].take));
+  const edit = assemble(parts, parts[0].src!, size, '', settings, false);
+  const index = join(root, 'index.html');
+  const current = await readFile(index, 'utf8').catch(() => null);
+  const before = await readFile(join(root, 'compositions/cut.html'), 'utf8').catch(() => '');
+  const { html, moved, dropped } = keepOverlays(before, edit.files['compositions/cut.html'], parts);
+  await mkdir(join(root, 'compositions'), { recursive: true });
+  await writeFile(join(root, 'compositions/cut.html'), html);
+  if (current === null) { for (const [name, content] of Object.entries(edit.files)) if (name !== 'compositions/cut.html') await writeFile(join(root, name), content); }
+  else await writeFile(index, current.replace(/(id="(?:main|cut)"[^>]*?data-duration=")[\d.]+/g, `$1${edit.total}`));
+  // Camera moves were timed to the old cut: they are cleared, and the agent sets them again on the new times.
+  return { cuts: parts.length, seconds: edit.total, cameraCleared: before.includes('data-focus="'), moved, dropped };
+}
+
+/** Each take is heard once. The words are kept with the take (production/brain/words/), and cut, captions and the
+ *  content brain all read them from there; they are heard again only when the take or the way of hearing changes. */
+export async function recogniseOnce(file: string, settings: CaptionSettings = DEFAULTS): Promise<Word[]> {
+  file = resolve(file);
+  if (basename(dirname(file)) !== 'assets') return recognise(file, settings);
+  const root = dirname(dirname(file)), take = basename(file), cache = join(root, 'production/brain/words', `${take}.json`);
+  const key = JSON.stringify([settings.engine, settings.whisperModel, settings.language, audioFilter(settings.audio)]);
+  try {
+    if ((await stat(cache)).mtimeMs >= (await stat(file)).mtimeMs) {
+      const kept = JSON.parse(await readFile(cache, 'utf8'));
+      if ((kept.key === undefined || kept.key === key) && Array.isArray(kept.words)) return kept.words;
+    }
+  } catch { /* not heard yet */ }
+  // The light copy carries the same sound and is quicker to read.
+  const words = await recognise((await proxyFor(root, `assets/${take}`)) ?? file, settings);
+  await mkdir(dirname(cache), { recursive: true });
+  await writeFile(cache, JSON.stringify({ take, key, words: words.map((w) => ({ text: w.text, start: +w.start.toFixed(2), end: +w.end.toFixed(2) })) }));
+  return words;
+}
+
 const CLIP = /^assets\/[\w.\- ]+\.(mp4|mov|webm|m4v)$/i;
 
 /** Edits one take, or several in the order given, into the project. A clip with no speech is handed back as supporting footage. */
-export async function autocut(root: string, src: string | string[], hook: string, listen = recognise, given: unknown = DEFAULTS, longest?: number) {
+export async function autocut(root: string, src: string | string[], hook: string, listen = recogniseOnce, given: unknown = DEFAULTS, longest?: number) {
   const clips = [src].flat();
   if (!clips.length || clips.length > 30 || !clips.every((c) => CLIP.test(c))) throw new Error('add your video first');
   const settings = clean(given);
