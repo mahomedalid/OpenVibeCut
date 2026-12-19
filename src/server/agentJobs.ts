@@ -245,3 +245,27 @@ export async function forward(home: string, project: string, message: string, at
   const first = existsSync(join(root, 'production/EDIT.md')) ? '' : `\nThis video has no job file yet. Read ${SKILL} and ${TASTE} first. If this asks for an edit and not a small change: understand the content first (${rv(`brain ${quoted(root)} build`)}, then write production/brain/understanding.md), restate what the person asked and in what style, ask up to three questions about this video, one at a time (${rv(`say ${quoted(root)} "ask: question | choice | choice"`)}, then wait with ${rv(`agent ${quoted(resolve(home))} --wait 600`)}), then write production/plan.md anchored to what is said, show it with an ask (Go ahead | Change the plan) and wait for a yes before changing anything. Log decisions with ${rv(`brain ${quoted(root)} decide --what ... --why ...`)}. Take colours with ${rv(`palette ${quoted(root)}`)}.`;
   await ask(home, { at, element: project, file: 'project', message: `On video “${project}” (${root}), at ${at}s${element ? `, about ${element}` : ''}, the person says: ${message}${skillNotes(root, message)}\nRead its AGENTS.md and production/EDIT.md. See the timeline with: ${rv(`outline ${quoted(root)}`)}; when the request names something said ("when I say..."), find it with ${rv(`brain ${quoted(root)} find "the words"`)} and work from its time, not a guess. Words from the speech shown on screen are captions (captions --set takes --style, --colour, --base, --font, --spacing, --text), never text drawn in motion.html, so the person finds them in the Captions panel. Report with: ${rv(`say ${quoted(root)} "..."`)} and finish with "done: ...".${first}` });
 }
+
+const CLIPPER = fileURLToPath(new URL('../../skills/clipper/SKILL.md', import.meta.url));
+
+/** A long video link from the home page: the agent follows the clipper skill and makes one 9:16 video per clip beside this one. */
+export async function queueClip(home: string, project: string, asked: { url: string; clips?: number; least?: number; most?: number; brief?: string }) {
+  const root = resolve(home, project), work = join(root, 'production/clips');
+  await mkdir(work, { recursive: true });
+  const wish = [asked.clips ? `--clips ${asked.clips}` : '', asked.least ? `--min ${asked.least}` : '', asked.most ? `--max ${asked.most}` : ''].filter(Boolean).join(' ');
+  const wanted = [asked.clips ? `${asked.clips} clips` : 'no fixed number of clips', asked.least || asked.most ? `${asked.least ?? 25} to ${asked.most ?? 75} seconds each` : 'any sensible length (25 to 75 s)'].join(', ');
+  await writeFile(join(root, 'production/CLIP.md'), `# Clip a long video
+
+Read ${CLIPPER} first and follow it.
+
+Link: ${asked.url}
+The person asked for: ${wanted}. These are wishes, not orders: after reading the whole transcript, tell them plainly whether the video can give that (how many good clips, what you suggest instead), then show your picks and wait for a yes. Never pad to reach a number.
+${asked.brief ? `\nIn their words: ${asked.brief}\n` : ''}
+Work folder: ${work}
+1. ${rv(`clip ${quoted(work)} scan ${quoted(asked.url)} ${wish}`.trim())}
+2. Read ${join(work, 'transcript.md')} and ${join(work, 'candidates.md')}. No captions: ${rv(`clip ${quoted(work)} listen`)}.
+3. Ask with: ${rv(`say ${quoted(root)} "ask: ... | ... | ..."`)} and wait: ${rv(`agent ${quoted(resolve(home))} --wait 600`)}
+4. ${rv(`clip ${quoted(work)} fetch --into ${quoted(resolve(home))} --prefix ${quoted(project)} --spans @${quoted(join(work, 'picks.txt'))}`)} (write picks.txt first, one per line: 01 12:30-13:20 | opening words | why). Each clip becomes its own 9:16 video in the videos folder, named ${project}-01 and so on. Then edit each one as the skill says.
+`);
+  return `Clip this long video into shorts: ${asked.url}. Read ${join(root, 'production/CLIP.md')} and follow it.`;
+}

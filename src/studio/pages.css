@@ -236,3 +236,18 @@ a.spot:hover { filter: brightness(1.08); }
 .video .thumb .badge.export-state { right: auto; left: 8px; bottom: 6px; z-index: 3; }
 .video .about .export-detail { color: var(--accent); white-space: normal; overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .video.exporting .thumb::after { animation: none; background: var(--accent); } }
+
+.clip-intake { display: flex; flex-direction: column; gap: 14px; } .clip-intake p { margin: 0; color: var(--muted); line-height: 1.5; }
+.clip-link { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 16px; border-radius: 14px; background: var(--ground); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s; }
+.clip-link:focus-within { box-shadow: inset 0 0 0 2px var(--accent); } .clip-link.bad { box-shadow: inset 0 0 0 1px var(--warn, #d9534f); }
+.clip-link > .icon { flex: none; width: 18px; height: 18px; color: var(--faint); } .clip-link.good > .icon { color: var(--accent); }
+.composer .clip-link input, .composer .clip-link input:hover { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font-size: 15px; outline: 0; box-shadow: none; }
+.clip-link > button { flex: none; height: 36px; padding: 0 14px; border-radius: 10px; background: var(--raised); color: var(--text); font-weight: 500; } .clip-link > button:hover { background: var(--high); }
+.clip-link__host { flex: none; padding: 0 12px; color: var(--faint); font-size: 13px; }
+.chips { display: flex; flex-direction: column; gap: 7px; } .chips__label { color: var(--faint); font-size: 12px; font-weight: 500; }
+.chips > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { height: 36px; min-width: 52px; padding: 0 14px; border-radius: 10px; background: var(--ground); color: var(--muted); font-weight: 500; font-size: 13px; transition: background .12s, color .12s; }
+.chips button:hover { background: var(--high); color: var(--text); } .chips button.on { background: var(--text); color: var(--ground); }
+.chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.clip-hint { color: var(--faint); font-size: 12px; line-height: 1.45; }
+.page .composer.solo { grid-template-columns: minmax(0, 1fr); }

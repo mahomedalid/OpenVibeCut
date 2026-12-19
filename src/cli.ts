@@ -41,6 +41,9 @@ const HELP = `OpenVibeCut
   openvibecut watch  <project-dir>                  first step: every frame of the footage measured, sheets to look at, a plan to fill in
   openvibecut focus <project-dir> --focus "t zoom x y; ..." (or @file; empty to clear)   where the camera looks over the whole cut, from what is said and seen
   openvibecut brain <project-dir> [build|summary|find "words"|at T|decide --what W --why Y [--at T]] [--take FILE]   what was said and shown, with times; the decisions log
+  openvibecut clip <work-dir> scan <url> [--lang en] [--clips 5] [--min 25] [--max 60]   read a long video's captions and replay curve (no video downloaded)
+  openvibecut clip <work-dir> listen                hear the audio when the video has no captions
+  openvibecut clip <work-dir> fetch --spans "01 12:30-13:20 | hook | why" (or @file) [--into <projects-dir> --prefix name]   download only those seconds into 9:16 projects
   openvibecut outline <composition-dir>            every clip with its times and words, in a few lines
   openvibecut review <composition-dir>             pacing, reading time, safe areas, empty slots, sound
   openvibecut stills <composition-dir> [--at 3,8.5]  one sheet of pictures of the edit, without rendering it
@@ -55,7 +58,7 @@ const HELP = `OpenVibeCut
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { style: { type: 'string' }, animation: { type: 'string' }, place: { type: 'string' }, text: { type: 'string' }, set: { type: 'string' }, mark: { type: 'string' }, content: { type: 'string' }, why: { type: 'string' }, length: { type: 'string' }, strength: { type: 'string' }, clips: { type: 'string' }, move: { type: 'string' }, scale: { type: 'string' }, keep: { type: 'string' }, colour: { type: 'string' }, base: { type: 'string' }, font: { type: 'string' }, spacing: { type: 'string' }, add: { type: 'string' }, remove: { type: 'string' }, volume: { type: 'string' }, file: { type: 'string' }, crop: { type: 'string' }, out: { type: 'string' }, every: { type: 'string' }, shot: { type: 'string' }, at: { type: 'string' }, save: { type: 'boolean' }, delete: { type: 'string' }, name: { type: 'string' }, note: { type: 'string' }, look: { type: 'string' }, source: { type: 'string', multiple: true }, replace: { type: 'boolean' }, platform: { type: 'string' }, clear: { type: 'boolean' }, ratio: { type: 'string' }, template: { type: 'string' }, port: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, format: { type: 'string' }, quality: { type: 'string' }, wait: { type: 'string' }, agent: { type: 'string' }, model: { type: 'string' }, role: { type: 'string' }, id: { type: 'string' }, task: { type: 'string' }, title: { type: 'string' }, brief: { type: 'string' }, files: { type: 'string' }, to: { type: 'string' }, what: { type: 'string' }, take: { type: 'string' }, spans: { type: 'string' }, focus: { type: 'string' } },
+  options: { style: { type: 'string' }, animation: { type: 'string' }, place: { type: 'string' }, text: { type: 'string' }, set: { type: 'string' }, mark: { type: 'string' }, content: { type: 'string' }, why: { type: 'string' }, length: { type: 'string' }, strength: { type: 'string' }, clips: { type: 'string' }, move: { type: 'string' }, scale: { type: 'string' }, keep: { type: 'string' }, colour: { type: 'string' }, base: { type: 'string' }, font: { type: 'string' }, spacing: { type: 'string' }, add: { type: 'string' }, remove: { type: 'string' }, volume: { type: 'string' }, file: { type: 'string' }, crop: { type: 'string' }, out: { type: 'string' }, every: { type: 'string' }, shot: { type: 'string' }, at: { type: 'string' }, save: { type: 'boolean' }, delete: { type: 'string' }, name: { type: 'string' }, note: { type: 'string' }, look: { type: 'string' }, source: { type: 'string', multiple: true }, replace: { type: 'boolean' }, platform: { type: 'string' }, clear: { type: 'boolean' }, ratio: { type: 'string' }, template: { type: 'string' }, port: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, format: { type: 'string' }, quality: { type: 'string' }, wait: { type: 'string' }, agent: { type: 'string' }, model: { type: 'string' }, role: { type: 'string' }, id: { type: 'string' }, task: { type: 'string' }, title: { type: 'string' }, brief: { type: 'string' }, files: { type: 'string' }, to: { type: 'string' }, what: { type: 'string' }, take: { type: 'string' }, spans: { type: 'string' }, lang: { type: 'string' }, into: { type: 'string' }, prefix: { type: 'string' }, min: { type: 'string' }, max: { type: 'string' }, focus: { type: 'string' } },
 });
 const [command, directory, input, extra] = positionals;
 
@@ -143,6 +146,21 @@ if (command === 'home') {
     else if (action === 'at') console.log(await brain.at(directory, Number(rest[0] ?? values.at)));
     else if (action === 'decide') console.log(await brain.decide(directory, values.what ?? '', values.why ?? '', values.at === undefined ? undefined : Number(values.at)));
     else throw new Error('brain build | summary | find "words" | at SECONDS | decide --what "..." --why "..."');
+  } catch (e) { console.error((e as Error).message); process.exit(1); }
+} else if (command === 'clip') {
+  const clipper = await import('./server/clipper.ts');
+  const [action, link] = positionals.slice(2);
+  try {
+    if (action === 'scan') {
+      const found = await clipper.scan(directory, link ?? '', values.lang, { clips: values.clips ? Number(values.clips) : undefined, least: values.min ? Number(values.min) : undefined, most: values.max ? Number(values.max) : undefined });
+      console.log(`${found.title}, ${Math.round(found.duration / 60)} min. ${found.words.length ? `${found.words.length} words read` : 'no captions published: run clip listen'}; ${found.heat.length ? 'replay curve found' : 'no replay curve'}; ${found.chapters.length} chapters.${found.fit ? ` ${found.fit.room} stretches of ${found.fit.least}-${found.fit.most} s fit${found.fit.wanted === undefined ? '' : found.fit.room >= found.fit.wanted ? `, enough for the ${found.fit.wanted} asked` : `, SHORT of the ${found.fit.wanted} asked`}.` : ''}\nRead ${directory}/transcript.md and ${directory}/candidates.md.`);
+    } else if (action === 'listen') console.log(`${await clipper.listen(directory)} words heard. Read ${directory}/transcript.md.`);
+    else if (action === 'fetch') {
+      const { readFile } = await import('node:fs/promises');
+      const text = values.spans ?? '';
+      const made = await clipper.fetchPicks(directory, clipper.readPicks(text.startsWith('@') ? await readFile(resolve(text.slice(1)), 'utf8') : text), (line) => console.error(line), 3, { into: values.into, prefix: values.prefix });
+      console.log(`${made.length} clips ready:\n${made.join('\n')}\nNext, in each: cut, captions, camera (see skills/clipper).`);
+    } else throw new Error('clip <dir> scan URL | listen | fetch --spans "01 12:30-13:20 | hook | why"');
   } catch (e) { console.error((e as Error).message); process.exit(1); }
 } else if (command === 'outline') {
   const { outline } = await import('./server/outline.ts');

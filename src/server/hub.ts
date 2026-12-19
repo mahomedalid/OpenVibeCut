@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { pipeline } from 'node:stream/promises';
 import { basename, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { agentState, queueEdit, queueStudy } from './agentJobs.ts';
+import { agentState, queueClip, queueEdit, queueStudy } from './agentJobs.ts';
 import { ask, notes, projectPresence, readCount, requests } from './channel.ts';
 import { parse, readRoot, setAudio } from './composition.ts';
 import { FFMPEG, run } from './exec.ts';
@@ -406,6 +406,19 @@ export async function startHub(directory: string, port = 4500) {
         await createProject(fresh(made), data.ratio as Ratio, 'blank');
         await mkdir(join(home, made, 'production'), { recursive: true });
         if (style) await writeFile(join(home, made, 'production/style.json'), JSON.stringify({ id: style.id }));
+        return json(res, 200, { name: made });
+      }
+      // A long video link: a project to hold the work and the conversation; the clips become videos beside it.
+      if (data.action === 'clip') {
+        const { safeLink } = await import('./clipper.ts');
+        const url = safeLink(String(data.url ?? ''));
+        const num = (v: unknown, low: number, high: number) => { const x = Number(v); return Number.isFinite(x) && x >= low && x <= high ? Math.round(x) : undefined; };
+        let n = 1;
+        while (existsSync(join(home, `clips-${n}`))) n++;
+        const made = name ? free(name) : `clips-${n}`;
+        await createProject(fresh(made), '9:16', 'blank');
+        const message = await queueClip(home, made, { url, clips: num(data.clips, 1, 30), least: num(data.least, 5, 170), most: num(data.most, 10, 180), brief: String(data.brief ?? '').trim().slice(0, PROMPT_LIMIT) });
+        await askAgent(made, message);
         return json(res, 200, { name: made });
       }
       if (data.action === 'autocut') {
