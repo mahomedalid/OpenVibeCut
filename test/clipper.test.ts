@@ -171,3 +171,39 @@ test('one clip failing to download never stops the others, and is recorded with 
     if (before === undefined) delete process.env.RV_YTDLP; else process.env.RV_YTDLP = before;
   }
 });
+
+test('a fetch only reuses clips from the same source video', async (t) => {
+  const { mkdir, mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fetchPicks } = await import('../src/server/clipper.ts');
+  const home = await mkdtemp(join(tmpdir(), 'rv-clip-ownership-'));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const work = join(home, 'work'), project = join(home, 'talk-01');
+  const metadata = join(project, 'production', 'clip.json');
+  const media = join(project, 'assets', 'clip.mp4');
+  const url = 'https://youtu.be/original';
+  const pick = { id: '01', start: 10, end: 40, hook: '', why: '' };
+  await mkdir(work);
+  await mkdir(join(project, 'production'), { recursive: true });
+  await mkdir(join(project, 'assets'));
+  await writeFile(media, 'existing clip');
+  const scan = (source: string) => writeFile(join(work, 'source.json'), JSON.stringify({ url: source, duration: 600 }));
+  const fetch = (p = pick) => fetchPicks(work, [p], undefined, 1, { into: home, prefix: 'talk' });
+
+  await scan(url);
+  await writeFile(metadata, JSON.stringify({ start: 10, end: 40, group: 'talk' }));
+  await writeFile(join(project, 'production', 'clip.md'), `# Clip 01\n\nFrom Original (${url}), 0:10.0–0:40.0 (the file holds 5 s extra each side).\n\nHook: \n\nWhy: \n`);
+  assert.deepEqual(await fetch(), { made: [project], failed: [] });
+
+  await writeFile(metadata, JSON.stringify({ start: 10, end: 40, group: 'talk', source: url }));
+  assert.deepEqual(await fetch(), { made: [project], failed: [] });
+
+  await scan('https://youtu.be/another');
+  for (const selection of [pick, { ...pick, start: 20 }]) {
+    const { made, failed } = await fetch(selection);
+    assert.deepEqual(made, []);
+    assert.match(failed[0]?.error ?? '', /already exists and is not a clip of this video/);
+  }
+  assert.equal(await readFile(media, 'utf8'), 'existing clip');
+});

@@ -289,10 +289,17 @@ async function lengthOf(file: string) {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** True when this pick was already made into this project by an earlier run, so a retry keeps it. */
-async function alreadyMade(project: string, p: Chosen) {
-  const made = await readFile(join(project, 'production', 'clip.json'), 'utf8').then((t) => JSON.parse(t) as { start?: number; end?: number }, () => null);
-  return !!made && made.start === p.start && made.end === p.end && existsSync(join(project, 'assets', 'clip.mp4'));
+async function clipOwner(project: string, source: Source, group?: string) {
+  const made = await readFile(join(project, 'production', 'clip.json'), 'utf8')
+    .then((t) => JSON.parse(t) as { group?: string; source?: string; start?: number; end?: number }, () => null);
+  if (!made || made.group !== group) return null;
+  if (made.source !== undefined) return made.source === source.url ? made : null;
+  // Earlier clips only recorded the source URL in their production notes.
+  const note = await readFile(join(project, 'production', 'clip.md'), 'utf8').catch(() => '');
+  if (made.start === undefined || made.end === undefined) return null;
+  const from = note.split('\n\n')[1];
+  const suffix = ` (${source.url}), ${clock(made.start)}–${clock(made.end)} (the file holds ${PAD} s extra each side).`;
+  return from?.startsWith('From ') && from.endsWith(suffix) ? made : null;
 }
 
 export interface Fetched { made: string[]; failed: { id: string; error: string }[] }
@@ -355,10 +362,13 @@ export async function fetchPicks(work: string, picks: Chosen[], say: (line: stri
       const project = join(home, `${where.prefix ?? 'clip'}-${p.id}`.replace(/[^\w-]/g, ''));
       const temporary = join(dir, `.fetch-${p.id}.mp4`);
       try {
-        if ([undefined, 'done'].includes(state[p.id]?.state) && await alreadyMade(project, p)) { made.push(project); say(`clip ${p.id} already made: ${project}`); continue; }
-        // The folder name is taken by something that is not this long video's clip: never write over it.
-        const owner = await readFile(join(project, 'production', 'clip.json'), 'utf8').then((t) => JSON.parse(t) as { group?: string }, () => null);
-        if (existsSync(project) && (!owner || owner.group !== where.prefix)) throw new Error(`${project} already exists and is not a clip of this video`);
+        const owner = await clipOwner(project, source, where.prefix);
+        if (existsSync(project) && !owner) throw new Error(`${project} already exists and is not a clip of this video`);
+        if (owner?.start === p.start && owner.end === p.end && [undefined, 'done'].includes(state[p.id]?.state) && existsSync(join(project, 'assets', 'clip.mp4'))) {
+          made.push(project);
+          say(`clip ${p.id} already made: ${project}`);
+          continue;
+        }
         await mark(p.id, { state: 'cutting', project });
         await cut(p, temporary);
         // A clip made before from other times starts over, so no old cut, caption or effect is left in it.
@@ -370,7 +380,7 @@ export async function fetchPicks(work: string, picks: Chosen[], say: (line: stri
         await mkdir(join(project, 'production'), { recursive: true });
         if (edit) await writeFile(join(project, 'production', 'clipstyle.json'), JSON.stringify({ id: edit.id, ...(chosenSettings !== undefined && { settings: chosenSettings }) }));
         else if (where.style) await writeFile(join(project, 'production', 'style.json'), JSON.stringify({ id: where.style }));
-        await writeFile(join(project, 'production', 'clip.json'), JSON.stringify({ ...(where.prefix && { group: where.prefix }), id: p.id, start: p.start, end: p.end, hook: p.hook, ...(p.headline && { headline: p.headline }) }));
+        await writeFile(join(project, 'production', 'clip.json'), JSON.stringify({ ...(where.prefix && { group: where.prefix }), source: source.url, id: p.id, start: p.start, end: p.end, hook: p.hook, ...(p.headline && { headline: p.headline }) }));
         await writeFile(join(project, 'production', 'clip.md'), `# Clip ${p.id}\n\nFrom ${source.title} (${source.url}), ${clock(p.start)}–${clock(p.end)} (the file holds ${PAD} s extra each side).\n\nHook: ${p.hook}\n\nWhy: ${p.why}\n`);
         made.push(project);
         await mark(p.id, { state: 'editing', project });
