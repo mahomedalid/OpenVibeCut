@@ -16,6 +16,7 @@ Run as `node src/cli.ts <command>`. `<video>` is a project folder.
 
 | Command | Does |
 | --- | --- |
+| `clip <dir> scan URL`, `listen`, `fetch --spans` | Long video link to 9:16 clip projects: reads captions and replay curve, fetches only the picked seconds |
 | `cut <video>` | Joins talking clips; removes pauses, fillers and retakes |
 | `captions <video>` | Captions the speech (`--style`, `--set`, `--mark`) |
 | `captions-styles <video>` | Lists every caption style and when to use it |

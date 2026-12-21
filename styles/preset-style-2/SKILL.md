@@ -1,12 +1,21 @@
 ---
 name: style-2
-description: The built-in "Style 2" editing style, premium depth for talking-head videos. Read when a video is to be edited in Style 2.
+description: The built-in "Soft Focus" editing style, premium depth for talking-head videos. Read when a video is to be edited in Soft Focus.
 ---
 
-# Style 2: premium depth
+# Soft Focus: premium depth
 
 A guide, not a template. The sample on the Styles page is one video edited this way. Take the look and the way of
 deciding from here; take the scenes, timing and words from this video.
+
+## Context first (before any graphic)
+
+1. Run `brain . build` and read every sentence with what the screen shows while it is said; open the stills.
+2. In `production/beats.md`, for each line: what it does (hook, list, turn, proof, feeling, payoff), what the
+   speaker is holding or showing, and the one device it earns with `why:`. Most lines earn none.
+3. **A word means its thing, not its shape.** A device is chosen for what the line means, never because a word
+   sounds or looks like it. Something real in the frame beats any graphic: mark it or show it.
+4. Never two devices at once, never invented figures, names or quotes.
 
 ## Before you build
 
@@ -66,3 +75,11 @@ does. A graphic explains the line it sits on or it is left out. No glass cards.
 
 Stills at every scene: nothing over a face, no word cut off or hidden past reading behind a head, letter spacing
 close, only Inter, no clip looking soft.
+
+## B-roll
+
+When a line is about something that can be seen (an activity, a place, a product, a process), recommend exactly
+what to add and ask, one line at a time, naming the line, with a fallback:
+`say . "ask: For '<the line>', a clip would show it. Add: <subject, angle, length> | I will add it (recommended) | Stay on me"`
+Their footage is treated in this style's look (below). Never a stock clip presented as theirs.
+Their clips sit framed in the soft room, split or full screen, as in "The look".

@@ -6,7 +6,7 @@ export interface CaptionStyle { id: string; name: string; /** Follows the voice 
 interface Renderer {
   styles: CaptionStyle[]; everyday: CaptionStyle[]; motions: [string, string][]; has(id: string): boolean; split(id: string, text: string): string[];
   files: { family: string; weight: string; style: string; pkg: string; file: string }[];
-  draw(g: CanvasRenderingContext2D, id: string, w: number, h: number, t: number, text: string | string[] | null, options?: { duration?: number; at?: [number, number]; size?: number; motion?: string; heard?: number[]; dark?: boolean }): void;
+  draw(g: CanvasRenderingContext2D, id: string, w: number, h: number, t: number, text: string | string[] | null, options?: { duration?: number; at?: [number, number]; size?: number; motion?: string; heard?: number[]; dark?: boolean; leading?: number; colour?: string; gradient?: string }): void;
 }
 export const RVCAP = (globalThis as unknown as { RVCAP: Renderer }).RVCAP;
 export const ALL: CaptionStyle[] = [...RVCAP.everyday, ...RVCAP.styles];
@@ -19,6 +19,11 @@ export const FONT_CHOICES: [string, string][] = [['', 'Style’s font'], ['sans7
 /** [what it looks like, when to use it] */
 export const ABOUT: Record<string, [string, string]> = {
   'style-2': ['Small close-set white words; a marked word turns large and heavy', 'Confident talking head, advice, founder and business videos'],
+  'neon-serif': ['Small white words around one italic serif word in a glowing lime gradient, each arriving as it is said', 'Editor’s Cut: everyday key lines'],
+  'neon-select': ['Neon serif inside a design-tool selection: guides run off the frame, handles at the corners, the frame darkens below', 'Editor’s Cut: the word that names or defines the topic'],
+  'neon-number': ['A heavy italic number in glowing lime that counts up to the value said, with small words around it', 'Editor’s Cut: any number, price, count or result the speaker says'],
+  'lime-glow': ['Small white words flush with one huge glowing lime word, each arriving as it is said', 'Afterglow: hooks and key lines of a talking head'],
+  'lime-glow-fill': ['Lime glow where the big words fill from white to lime as they are said', 'Afterglow: the payoff or a line said slowly'],
   'inter-stack': ['A quiet line over one huge heavy line, set very close', 'A hook, a point title or the payoff'],
   'style-3': ['Small condensed white words, low and plain', 'Reflective interviews, personal stories, essays'],
   'style-1': ['Small white words; a marked word becomes a large italic serif', 'Cinematic talking head, premium creator videos'],
@@ -37,6 +42,11 @@ export const ABOUT: Record<string, [string, string]> = {
   fill: ['Words that fill with pink as they are said', 'Beauty, playful, music'],
   typewriter: ['Letters type on in time with the voice', 'Quotes, messages, confessions'],
   subtitle: ['Small Helvetica along the bottom', 'Interviews, long form, cinematic footage'],
+  neue: ['Helvetica Neue Bold, set tight; the word being said turns yellow and lifts', 'Podcast and interview clips, any modern short; the default for clips'],
+  'neue-caps': ['Helvetica Neue Bold capitals; the word being said turns green and lifts', 'Loud, fast clips: advice, money, motivation'],
+  'neue-pill': ['Helvetica Neue Bold; a colour pill jumps behind the word being said', 'Tips, lists and explainers'],
+  'neue-serif': ['Helvetica Neue with the key word in a large serif italic', 'Thoughtful, premium or emotional clips'],
+  'neue-word': ['One Helvetica Neue capital word at a time, huge', 'Very fast hooks and punchlines'],
   'ice-signature': ['Ice-blue tall capitals over a white handwritten line', 'Opening question'],
   'ice-impact': ['Small sans line over a huge ice-blue italic word', 'Naming the topic'],
   'red-presets': ['Thin line, huge red italic word, thin line', 'A claim with one word that matters'],

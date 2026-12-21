@@ -133,7 +133,8 @@ export function advise(m: { floor: number; speech: number; peak: number; clipped
 
 /** How captions look and move. A caption template is a name for one of these. */
 export interface Look { style: CaptionSettings['style']; timing: CaptionSettings['timing']; cuts: CaptionSettings['cuts'] }
-export interface Template { id: string; name: string; note: string; look: Look }
+/** `clip` marks the modern short-form looks the clipper offers. */
+export interface Template { id: string; name: string; note: string; look: Look; clip?: boolean }
 
 export const lookOf = (s: CaptionSettings): Look => ({ style: { ...s.style }, timing: { ...s.timing }, cuts: { ...s.cuts } });
 const base = lookOf(DEFAULTS);
@@ -143,6 +144,14 @@ const make = (id: string, name: string, note: string, style: Partial<Look['style
 
 /** Ready-made looks that come with the app. They cannot be changed; a copy can. */
 export const TEMPLATES: Template[] = [
+  // Short-form looks in Helvetica Neue: three words or fewer, the word being said lifting out of the line.
+  ...[
+    make('neue', 'Karaoke', 'Helvetica Neue Bold, three words; the word being said turns yellow and lifts.', { words: 3, chars: 18, size: 104, look: 'neue' }, { gap: 0.25, before: 0.05, after: 0.1 }),
+    make('neue-caps', 'Bold caps', 'Bold capitals, two words at a time; the word being said turns green. Loud and fast.', { words: 2, chars: 14, letters: 'upper', size: 108, look: 'neue-caps' }, { gap: 0.22, before: 0.05, after: 0.08 }),
+    make('neue-pill', 'Pill', 'A colour pill jumps behind the word being said. Tips and lists.', { words: 3, chars: 18, size: 100, look: 'neue-pill' }, { gap: 0.25, before: 0.05, after: 0.1 }),
+    make('neue-serif', 'Editorial', 'The key word turns into a large serif italic. Premium, thoughtful.', { words: 4, chars: 22, size: 96, look: 'neue-serif' }, { gap: 0.3 }),
+    make('neue-word', 'One word', 'One huge capital word at a time. Hooks and punchlines.', { words: 1, chars: 12, letters: 'upper', place: 'middle', size: 124, look: 'neue-word' }, { gap: 0.2, before: 0.04, after: 0.08 }),
+  ].map((t) => ({ ...t, clip: true })),
   make('clean', 'Clean', 'Three words at a time, low on the screen. Works on anything.', {}),
   make('bold', 'Bold short-form', 'Two words, tall capitals, big and in the middle. Fast cuts with punch-ins.', { words: 2, chars: 14, place: 'middle', size: 96, look: 'punch' }, { gap: 0.25, before: 0.06, after: 0.1, punch: 'every' }),
   make('pop', 'One word pop', 'One huge word at a time. High energy.', { words: 1, chars: 12, place: 'middle', size: 96, look: 'one-word' }, { punch: 'every' }),

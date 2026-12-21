@@ -47,7 +47,11 @@ export function CaptionStyles({ looks, own, line, words, time, onFail, onApplied
         <Select compact label="Font" value={shared('font')} onChange={(value) => apply({ font: value })} options={FONT_CHOICES.map(([value, label]) => ({ value, label }))} id="caption-font" disabled={busy || (scope === 'line' && !line)}/>
         <label className="gap">Spacing<input type="range" id="caption-spacing" min={-0.08} max={0.2} step={0.005} key={shared('spacing')} defaultValue={shared('spacing') || 0} disabled={busy || (scope === 'line' && !line)}
           onPointerUp={(e) => apply({ spacing: e.currentTarget.value })} onKeyUp={(e) => apply({ spacing: e.currentTarget.value })} /></label>
-        {(['colour', 'base', 'font', 'spacing'] as const).some((k) => (one ? [own[one]] : Object.values(own)).some((o) => o?.[k])) && <button type="button" className="pill" disabled={busy} onClick={() => apply({ colour: '', base: '', font: '', spacing: '' })}>Reset</button>}
+        <label className="gap">Line height<input type="range" id="caption-leading" min={0.6} max={1.6} step={0.02} key={shared('leading')} defaultValue={shared('leading') || 1} disabled={busy || (scope === 'line' && !line)}
+          onPointerUp={(e) => apply({ leading: e.currentTarget.value })} onKeyUp={(e) => apply({ leading: e.currentTarget.value })} /></label>
+        <label>Gradient<input type="color" id="caption-gradient" key={shared('gradient')} defaultValue={shared('gradient') || '#ff7a1a'} disabled={busy || (scope === 'line' && !line)}
+          onBlur={(e) => { if (e.target.value !== (shared('gradient') || '#ff7a1a')) apply({ gradient: e.target.value }); }} /></label>
+        {(['colour', 'base', 'font', 'spacing', 'leading', 'gradient'] as const).some((k) => (one ? [own[one]] : Object.values(own)).some((o) => o?.[k])) && <button type="button" className="pill" disabled={busy} onClick={() => apply({ colour: '', base: '', font: '', spacing: '', leading: '', gradient: '' })}>Reset</button>}
       </div>
       {scope === 'line' && !line && <p className="result">Move the playhead onto a caption.</p>}
       <div className="cap-grid">{(group === 'everyday' ? RVCAP.everyday : RVCAP.styles).map(card)}</div>

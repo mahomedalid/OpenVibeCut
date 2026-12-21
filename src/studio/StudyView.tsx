@@ -19,7 +19,8 @@ export function usePoll<T>(url: string, every = 1500) {
   return data;
 }
 
-export const online = (a: Agent) => a.state !== 'offline';
+/** Listening or working. An agent that has said nothing for ten minutes has gone quiet: it may be gone, so it is not shown as connected. */
+export const online = (a: Agent) => a.state === 'listening' || a.state === 'working';
 /** The time now, ticking each second while something is running, so the page can say how long it has taken. */
 function useClock(on: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -31,7 +32,7 @@ const span = (n: number) => (n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${n 
 const ago = (t: number) => { const n = Math.max(0, Math.round((Date.now() - t) / 1000)); return n < 5 ? 'just now' : n < 60 ? `${n} s ago` : `${Math.round(n / 60)} min ago`; };
 
 /** Whether an agent is there to do the looking, and how to bring one if not. */
-export function AgentLink({ agent: given, note }: { agent?: Agent; note?: string }) {
+export function AgentLink({ agent: given, note, installed }: { agent?: Agent; note?: string; installed?: boolean }) {
   const fetched = usePoll<Agent>('/api/agent', 2000), agent = given ?? fetched;
   const [copied, setCopied] = useState('');
   const [tab, setTab] = useState(() => localStorage.getItem('agent') ?? 'Claude Code');
@@ -45,10 +46,10 @@ export function AgentLink({ agent: given, note }: { agent?: Agent; note?: string
     <div className="agent-link off">
       <div className="agent-link__head">
         <Mark />
-        <div><h3>Connect your agent</h3><p>{note ?? 'Your agent does the watching and the editing.'}</p></div>
+        <div><h3>Connect your agent</h3><p>{agent.state === 'quiet' ? 'No agent is listening right now. Pick yours and run the command below.' : note ?? 'Your agent does the watching and the editing.'}</p></div>
       </div>
       <div className="segmented" role="tablist" aria-label="Your agent">{agent.choices.map((c) => <button type="button" role="tab" key={c.name} aria-selected={c === choice} className={c === choice ? 'on' : ''} onClick={() => pick(c.name)}>{c.name}</button>)}</div>
-      {!choice.added && <>
+      {!choice.added && !installed && <>
         <p className="agent-link__how">The command is not added to {choice.name} yet. Run this once in a terminal, then restart {choice.name}.</p>
         <pre>{agent.install}</pre>
         <button type="button" className="ghost" onClick={() => copy(agent.install)}><Icon name={copied === agent.install ? 'check' : 'copy'} />{copied === agent.install ? 'Copied' : 'Copy setup command'}</button>

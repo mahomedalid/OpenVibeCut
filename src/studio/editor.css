@@ -361,6 +361,8 @@
 .ed .ph h2 { font-size: 14px; letter-spacing: -.02em; }
 .ed .segmented { background: var(--ground); border-radius: 10px; }
 .ed .segmented button { border-radius: 8px; } .ed .segmented button.on { background: var(--raised); }
+/* Framing: the point kept in view, dragged on a pad the shape of the video. */
+.ed .frame-note { min-width: 0; margin: 0 0 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .ed .centre { background: var(--stage); border-radius: var(--r-card); }
 .ed .area { background: none; }
 .ed .tools .pills { background: var(--surface); border-radius: 10px; }

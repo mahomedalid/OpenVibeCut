@@ -49,8 +49,11 @@
 .composer__files { display: flex; flex-direction: column; justify-content: center; }
 .composer.over .composer__files { outline: 2px solid var(--accent); outline-offset: -2px; }
 .composer .composer__label { color: var(--faint); font-size: 12px; font-weight: 500; }
-.composer input.video-name, .composer input.video-name:hover { height: 34px; margin-top: -8px; padding: 0; background: none; font-size: 18px; font-weight: 600; letter-spacing: -.025em; }
-.composer input.video-name:focus-visible { outline: 0; box-shadow: 0 2px 0 var(--accent); border-radius: 0; }
+.composer .name-field { display: flex; flex-direction: column; gap: 6px; }
+.composer .name-field label { color: var(--text); font-size: 13px; font-weight: 600; } .composer .name-field label small { margin-left: 6px; color: var(--faint); font-weight: 400; }
+.composer input.video-name, .composer input.video-name:hover { height: 48px; margin: 0; padding: 0 14px; border-radius: 12px; background: var(--ground); box-shadow: inset 0 0 0 1px var(--line, rgb(255 255 255 / .14)); font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.composer input.video-name::placeholder { color: var(--faint); font-weight: 400; }
+.composer input.video-name:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); }
 .composer textarea, .composer textarea:hover { width: 100%; min-height: 112px; padding: 12px 14px; border-radius: 12px; background: var(--ground); font-size: 14px; line-height: 1.55; }
 .composer .home-starters { display: flex; flex-wrap: wrap; gap: 6px; }
 .home-starters button { height: 28px; padding: 0 11px; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: 12px; } .home-starters button:hover { background: var(--high); color: var(--text); }
@@ -224,7 +227,7 @@ a.spot:hover { filter: brightness(1.08); }
 @media (max-width: 1600px) { .settings__content:has(.settings__aside) { grid-template-columns: minmax(0, 1fr); } .settings__aside { position: static; } }
 .spot--premium { border-color: var(--fill); } .spot--premium b { color: var(--accent); }
 .rail a.item.coffee { height: 42px; margin: -4px 0 4px; border-radius: 12px; justify-content: center; gap: 8px; background: var(--accent-bg); color: var(--accent); font-weight: 600; text-decoration: none; }
-.rail a.item.coffee span { flex: none; } .rail a.item.coffee:hover { background: var(--accent); color: var(--on-accent, #fff); }
+.rail a.item.coffee span { flex: none; } .rail a.item.coffee:hover { background: var(--accent); color: var(--on-accent); }
 .hub--folded .rail a.item.coffee span { display: none; }
 
 /* A video being exported: a light runs round its picture, with how far it is. */
@@ -236,3 +239,227 @@ a.spot:hover { filter: brightness(1.08); }
 .video .thumb .badge.export-state { right: auto; left: 8px; bottom: 6px; z-index: 3; }
 .video .about .export-detail { color: var(--accent); white-space: normal; overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .video.exporting .thumb::after { animation: none; background: var(--accent); } }
+
+.clip-intake { display: flex; flex-direction: column; gap: 14px; } .clip-intake p { margin: 0; color: var(--muted); line-height: 1.5; }
+.clip-link { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 16px; border-radius: 14px; background: var(--ground); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s; }
+.clip-link:focus-within { box-shadow: inset 0 0 0 2px var(--accent); } .clip-link.bad { box-shadow: inset 0 0 0 1px var(--warn, #d9534f); }
+.clip-link > .icon { flex: none; width: 18px; height: 18px; color: var(--faint); } .clip-link.good > .icon { color: var(--accent); }
+.composer .clip-link input, .composer .clip-link input:hover { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font-size: 15px; outline: 0; box-shadow: none; }
+.clip-link > button { flex: none; height: 36px; padding: 0 14px; border-radius: 10px; background: var(--raised); color: var(--text); font-weight: 500; } .clip-link > button:hover { background: var(--high); }
+.clip-link__host { flex: none; padding: 0 12px; color: var(--faint); font-size: 13px; }
+.chips { display: flex; flex-direction: column; gap: 7px; } .chips__label { color: var(--faint); font-size: 12px; font-weight: 500; }
+.chips > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { height: 36px; min-width: 52px; padding: 0 14px; border-radius: 10px; background: var(--ground); color: var(--muted); font-weight: 500; font-size: 13px; transition: background .12s, color .12s; }
+.chips button:hover { background: var(--high); color: var(--text); } .chips button.on { background: var(--text); color: var(--ground); }
+.chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.clip-hint { color: var(--faint); font-size: 12px; line-height: 1.45; }
+.page .composer.solo { grid-template-columns: minmax(0, 1fr); }
+
+/* A long video being clipped: one folder card on the homepage, and its own page. */
+.video button.thumb { display: block; width: 100%; padding: 0; border: 0; cursor: pointer; text-align: inherit; }
+.video .link-title { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.video .link-title:hover { text-decoration: underline; }
+
+/* Goals: what to make, chosen before the form. */
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.goal { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px 16px; border-radius: 16px; background: var(--surface); text-align: left; box-shadow: inset 0 0 0 1.5px transparent; transition: background .15s, box-shadow .15s; }
+.goal:hover { background: var(--raised); }
+.goal[aria-pressed=true] { background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.goal:disabled { opacity: .6; cursor: default; }
+.goal__icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 8px; border-radius: 10px; background: var(--ground); color: var(--faint); }
+.goal[aria-pressed=true] .goal__icon { background: var(--accent); color: var(--on-accent); }
+.goal__icon .icon { width: 18px; height: 18px; }
+.goal b { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.goal small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+/* A long video's folder on the homepage: the same card as a video, with the clips stacked in its picture area. */
+.video .link-title { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .video .link-title:hover { text-decoration: underline; }
+.video small.you { color: var(--accent); font-weight: 600; }
+.video.pending .thumb { display: grid; place-items: center; border: 1.5px dashed var(--control); background: none; } .video.pending .blank { color: var(--muted); font-size: 13px; }
+.video.pending.failed .thumb { border-color: var(--negative); } .video.pending.failed .blank { color: var(--negative); } .video.pending.failed small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vfolder .thumb { padding: 0; border: 0; cursor: pointer; overflow: hidden; background: var(--ground); }
+.vfolder__art { position: relative; display: block; width: 100%; height: 100%; }
+.vfolder__fan { position: absolute; left: 0; right: 0; top: 12px; height: 62%; display: block; }
+.vfolder__sheet { position: absolute; top: 0; width: 30%; height: 100%; border-radius: var(--r-inner); background: var(--raised); overflow: hidden; }
+.vfolder__sheet img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vfolder__sheet.s0 { left: 12%; transform: rotate(-6deg); } .vfolder__sheet.s1 { left: 35%; z-index: 1; } .vfolder__sheet.s2 { left: 58%; transform: rotate(6deg); }
+.vfolder__front { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--raised); }
+.vfolder__count { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 12px; font-weight: 500; } .vfolder__count .icon { width: 13px; height: 13px; color: var(--faint); }
+.vfolder__steps { display: flex; gap: 3px; } .vfolder__steps i { display: block; flex: 1; height: 3px; padding: 0; border-radius: 2px; background: var(--control); font-style: normal; opacity: .5; }
+.vfolder__steps i.is-done { background: var(--accent); opacity: 1; } .vfolder__steps i.is-here { background: var(--accent); opacity: .5; }
+
+
+/* A long video's workspace: a left rail with the folder and steps, a main pane with what is happening. */
+.capp { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 1000px) { .capp { grid-template-columns: 1fr; } }
+.capp .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; color: var(--faint); } .capp .back:hover { color: var(--text); } .capp .back .icon { width: 14px; height: 14px; }
+.capp__rail { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 16px; background: var(--surface); }
+.capp__art { position: relative; height: 150px; border-radius: var(--r-inner); background: var(--ground); overflow: hidden; }
+.capp__id h1 { margin: 0 0 4px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+.capp__id p { margin: 0; color: var(--muted); font-size: 12.5px; } .capp__id a { color: inherit; text-decoration: underline; text-underline-offset: 2px; } .capp__wish { margin-top: 2px !important; }
+.capp__steps { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.capp__steps li { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 8px; border-radius: 10px; color: var(--faint); }
+.capp__steps li:not(:last-child)::after { content: ''; position: absolute; left: 19px; top: 34px; bottom: -6px; width: 2px; background: var(--raised); }
+.capp__steps li.done:not(:last-child)::after { background: var(--accent); }
+.capp__steps li span { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--raised); font-size: 12px; } .capp__steps li span .icon { width: 12px; height: 12px; }
+.capp__steps li div { display: flex; flex-direction: column; gap: 1px; font-size: 13.5px; } .capp__steps li b { font-weight: 500; } .capp__steps li small { color: var(--muted); font-size: 12px; } .capp__steps li small.you { color: var(--accent); font-weight: 600; }
+.capp__steps li.done { color: var(--muted); } .capp__steps li.done span { background: var(--accent); color: var(--on-accent); }
+.capp__steps li.now { background: var(--raised); color: var(--text); } .capp__steps li.now span { background: var(--accent); color: var(--on-accent); } .capp__steps li.now b { font-weight: 600; }
+.capp__delete { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 6px 8px; border-radius: 8px; color: var(--faint); font-size: 12.5px; } .capp__delete:hover { color: #e5484d; } .capp__delete .icon { width: 14px; height: 14px; }
+.capp__confirm p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; }
+.capp__main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.capp__tabs { display: flex; gap: 4px; padding: 3px; align-self: flex-start; border-radius: 12px; background: var(--surface); }
+.capp__tabs button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 9px; color: var(--faint); font-weight: 500; } .capp__tabs button:hover { color: var(--text); }
+.capp__tabs button[aria-selected=true] { background: var(--raised); color: var(--text); } .capp__tabs small { color: var(--muted); font-size: 12px; }
+.clip-now { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 16px; background: var(--surface); }
+.clip-now.you { outline: 2px solid var(--accent); outline-offset: -2px; }
+.clip-now__tag { display: inline-flex; align-items: center; gap: 8px; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; } .clip-now.you .clip-now__tag { color: var(--accent); }
+.clip-now__tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: clip-pulse 1.2s ease-in-out infinite; }
+@keyframes clip-pulse { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { .clip-now__tag i { animation: none; } }
+.clip-now h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.clip-now > p { margin: 0; max-width: 70ch; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.clip-bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; } .clip-bar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+.clip-sent { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--muted); font-size: 13px; } .clip-sent .icon { width: 14px; height: 14px; color: var(--accent); }
+.clip-ask { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--raised); }
+.clip-ask > p { margin: 0; font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
+.clip-ask__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.clip-ask form { display: flex; gap: 8px; } .clip-ask form input { flex: 1; min-width: 0; height: 38px; padding: 0 14px; border-radius: 10px; background: var(--ground); }
+.clip-picks { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.clip-picks li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface); }
+.clip-picks li > b { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--raised); font-size: 13px; }
+.clip-picks li > div { flex: 1; min-width: 0; } .clip-picks q { display: block; font-size: 14px; font-weight: 500; quotes: '\201C' '\201D'; }
+.clip-picks small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+.clip-picks li.made { opacity: .65; } .clip-picks__ok { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 12.5px; font-weight: 600; } .clip-picks__ok .icon { width: 13px; height: 13px; }
+
+.clip-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 6px; padding: 0; list-style: none; }
+.clip-how li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--ground); }
+.clip-how b { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--raised); font-size: 12px; }
+.clip-how span { display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 600; } .clip-how small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
+@media (max-width: 760px) { .clip-how { grid-template-columns: 1fr; } }
+
+.clip-now .agent-link.off { margin-top: 6px; background: var(--ground); border-radius: 12px; }
+.clip-now .agent-link.on { margin: 6px 0 0; }
+
+.clip-agent { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--faint); font-size: 12.5px; } .clip-agent i { width: 7px; height: 7px; border-radius: 50%; background: var(--control); } .clip-agent.on { color: var(--text); } .clip-agent.on i { background: var(--live); }
+
+.vfolder__empty { position: absolute; left: 8px; right: 8px; top: 8px; bottom: 58px; display: grid; place-items: center; border: 1.5px dashed var(--control); border-radius: 10px; color: var(--faint); } .vfolder__empty .icon { width: 22px; height: 22px; }
+
+.capp__title { display: block; width: 100%; margin: 0 0 4px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; text-align: left; cursor: text; }
+.capp__title:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+input.capp__title { padding: 6px 8px; margin: -6px -8px 0; border-radius: 8px; background: var(--ground); outline: 2px solid var(--accent); }
+
+/* A folder waiting on the person: one ring on the card, and one line that says what to do. */
+.video.needs { box-shadow: inset 0 0 0 2px var(--accent); }
+.video small.you { display: flex; align-items: center; gap: 7px; color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.video small.you i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+/* Clipping: choices shown as what they produce. The video style plays its own footage; captions are drawn on the pasted video. */
+.clip-intake { gap: 22px; }
+.clip-field { display: flex; flex-direction: column; gap: 8px; }
+.clip-field > label { color: var(--text); font-size: 13px; font-weight: 600; } .clip-field > label small { margin-left: 8px; color: var(--faint); font-weight: 400; }
+.clip-hint.bad { color: var(--negative); }
+.clip-section { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.clip-section h3 { margin: 0; color: var(--text); font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.clip-section__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; } .clip-section__head > span { color: var(--faint); font-size: 13px; }
+.clip-section__head .link { margin-left: auto; color: var(--muted); font-size: 13px; } .clip-section__head .link:hover { color: var(--text); }
+.clip-wants { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+.chips button.shape-chip { display: inline-flex; align-items: center; gap: 8px; } .shape-chip small { color: inherit; opacity: .6; font-size: 12px; }
+.shape-chip i { display: block; flex: none; border: 1.5px solid currentColor; border-radius: 2px; } .shape-chip i.tall { width: 9px; height: 15px; } .shape-chip i.wide { width: 17px; height: 10px; }
+.look-grid { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 16px 12px; }
+.look-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.look-tile__frame { position: relative; display: block; aspect-ratio: 9 / 16; margin-bottom: 4px; overflow: hidden; border-radius: 10px; background: #0b0a09; box-shadow: inset 0 0 0 1px var(--rule); transition: outline-color .12s; outline: 2px solid transparent; outline-offset: 2px; }
+.look-tile__frame.wide { aspect-ratio: 16 / 9; }
+.look-tile__frame > img, .look-tile__frame > video, .look-tile__frame > .look { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto; border-radius: 0; padding: 0; }
+.look-tile__frame .caption-art { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.look-tile__plain { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: #b8aea6; font-size: 12px; line-height: 1.4; text-align: center; }
+.look-tile:hover .look-tile__frame { outline-color: var(--control); }
+.look-tile.on .look-tile__frame { outline-color: var(--accent); }
+.look-tile:focus-visible { outline: 0; } .look-tile:focus-visible .look-tile__frame { outline-color: var(--text); }
+.look-tile__name { overflow: hidden; font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; } .look-tile.on .look-tile__name { color: var(--accent); }
+.look-tile__note { display: -webkit-box; overflow: hidden; color: var(--faint); font-size: 12px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (prefers-reduced-motion: reduce) { .look-tile__frame { transition: none; } }
+/* A clip edit plays with its own camera when pointed at: hard punch-ins, or a slow push. */
+.look-tile__frame > video.look-tile__footage, .look-tile__frame > img.look-tile__footage { transform-origin: 50% 38%; }
+.look-tile:hover .look-tile__footage.move-alternate { animation: tile-punch 2.4s steps(1, end) infinite; }
+.look-tile:hover .look-tile__footage.move-every { animation: tile-punch-hard 1.2s steps(1, end) infinite; }
+.look-tile:hover .look-tile__footage.move-push { animation: tile-push 4s ease-in-out infinite alternate; }
+@keyframes tile-punch { 0% { transform: scale(1.08); } 50% { transform: scale(1.26); } }
+@keyframes tile-punch-hard { 0% { transform: scale(1.08); } 33% { transform: scale(1.3); } 66% { transform: scale(1.16); } }
+@keyframes tile-push { from { transform: scale(1.08); } to { transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .look-tile:hover .look-tile__footage { animation: none; } }
+.look-subhead { margin: 22px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted, var(--faint)); }
+.look-tile--add .look-tile__frame { background: none; box-shadow: none; outline: 1.5px dashed var(--control); outline-offset: -1.5px; } .look-tile--add .look-tile__plain { color: var(--faint); }
+.look-tile--add:hover .look-tile__frame { outline-color: var(--text); } .look-tile--add:hover .look-tile__plain { color: var(--text); }
+.look-tile__plain { font-size: 12.5px; }
+.clip-intake ~ .composer__brief-label { margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--text); font-size: 15px; font-weight: 600; }
+/* The footage under a caption sample is a finished edit with words of its own: softened so only the sample reads, its colour and light kept. */
+.look-tile__frame > video.look-tile__ground, .look-tile__frame > img.look-tile__ground { filter: blur(3px) brightness(.8); transform: scale(1.08); }
+@media (max-width: 1100px) { .look-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .look-grid.wide { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); } }
+
+/* The Style tab of a clipping: what the clips look like, applied to all of them. */
+.clip-style { display: grid; gap: 4px; }
+.clip-style .clip-section:first-child { border-top: 0; padding-top: 0; }
+.clip-apply { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding: 14px 0; background: var(--ground, inherit); border-top: 1px solid var(--rule); }
+.clip-apply p { margin: 0; max-width: 56ch; font-size: 13px; color: var(--muted); }
+.clip-apply .clip-bar { flex: 1; }
+
+/* The setup page after a link: what to take, how the clips look, and a preview that follows the choices. */
+.capp--setup { display: block; }
+.setup { display: flex; flex-direction: column; gap: 18px; max-width: 1080px; }
+.setup-source { display: flex; align-items: center; gap: 16px; padding: 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+.setup-source__thumb { display: grid; place-items: center; flex: none; width: 168px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 9px; background: var(--ground); color: var(--faint); }
+.setup-source__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.setup-source h1 { font-size: 20px; line-height: 1.25; } .setup-source p { margin: 4px 0 0; color: var(--faint); font-size: 13px; } .setup-source a { color: inherit; }
+.recipe-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+@media (max-width: 1000px) { .recipe-layout { grid-template-columns: 1fr; } }
+.recipe-main, .recipe { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.recipe-main { gap: 10px; }
+.recipe-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+.recipe-card > .switch, .recipe-card__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; }
+.recipe-card__head { flex-direction: column; align-items: flex-start; gap: 2px; }
+.recipe-card .switch b, .recipe-card__head b { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.recipe-card small { color: var(--faint); font-size: 12.5px; line-height: 1.4; }
+.recipe-card__body { padding: 0 16px 16px; } .recipe-card.on > .switch { padding-bottom: 12px; }
+.recipe-card__body .look-grid { gap: 14px 10px; }
+.recipe-wants { display: flex; flex-direction: column; gap: 14px; }
+.recipe-prompt { display: flex; flex-direction: column; gap: 7px; }
+.recipe-prompt textarea { resize: vertical; min-height: 56px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--ground); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.45; }
+.recipe-prompt textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.recipe-pick { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+.recipe-pick__label { color: var(--faint); font-size: 12px; font-weight: 500; }
+.recipe-pick > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.recipe-pick button { height: 36px; padding: 0 16px; border-radius: 10px; background: var(--ground); color: var(--muted); font-weight: 500; font-size: 13px; }
+.recipe-pick button:hover { background: var(--high); color: var(--text); } .recipe-pick button.on { background: var(--text); color: var(--ground); }
+.recipe-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.recipe-pick small { color: var(--faint); font-size: 12.5px; }
+.recipe-preview { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.recipe-preview__label { color: var(--faint); font-size: 12px; font-weight: 500; }
+.recipe-preview__frame { position: relative; width: 100%; max-width: 270px; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 14px; background: #0b0a09; box-shadow: inset 0 0 0 1px var(--rule); }
+.recipe-preview__frame > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.recipe-preview__frame .caption-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.recipe-preview small { max-width: 270px; color: var(--faint); font-size: 12.5px; line-height: 1.4; }
+.clip-style .recipe-layout { margin-bottom: 4px; }
+
+.recipe-trans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.recipe-trans button { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; background: var(--ground); color: var(--muted); text-align: left; outline: 1px solid transparent; outline-offset: -1px; }
+.recipe-trans button b { font-size: 13px; font-weight: 600; color: var(--text); } .recipe-trans button small { font-size: 12px; line-height: 1.35; color: var(--faint); }
+.recipe-trans button:hover { background: var(--high); } .recipe-trans button.on { outline-color: var(--accent); } .recipe-trans button.on b { color: var(--accent); }
+
+.recipe-more { margin-top: 10px; color: var(--muted); font-size: 13px; } .recipe-more:hover { color: var(--text); }
+.recipe-tune { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); }
+.recipe-tune label { display: flex; align-items: center; gap: 8px; } .recipe-tune output { min-width: 3ch; color: var(--faint); font-variant-numeric: tabular-nums; }
+.recipe-tune input[type=range] { width: 130px; } .recipe-tune input[type=color] { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+
+/* Clipping progress: same language as the setup page */
+.capp--run .setup { max-width: 920px; margin: 0 auto; padding: 24px 20px 80px; display: grid; gap: 20px; }
+.run-head { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.run-head__id h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; }
+.run-head__id p { margin: 0; color: var(--muted, #8a8a8a); font-size: 14px; overflow-wrap: anywhere; }
+.run-head__confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.run-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.run-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface, rgba(127,127,127,.08)); opacity: .55; }
+.run-steps li.now, .run-steps li.done { opacity: 1; }
+.run-steps li > span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: rgba(127,127,127,.2); }
+.run-steps li.now > span { background: var(--accent, #ff6a1a); color: #fff; }
+.run-steps li small { display: block; color: var(--muted, #8a8a8a); font-size: 12px; margin-top: 2px; }
+@media (max-width: 640px) { .run-head { grid-template-columns: 72px minmax(0, 1fr) auto; } .capp--run .setup { padding: 16px 14px 64px; } }

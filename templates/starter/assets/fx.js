@@ -83,7 +83,7 @@ window.FX = (() => {
     window.__timelines[id] = tl;
   }
   /** Shot lists: each clip's data-move drives its slot and footage, read live so trimming keeps working. */
-  // camera-v2: punch eases in over 0.14 s about the face, with a short zoom blur on arrival.
+  // camera-v3: punch eases in over 0.14 s about the face (footage's own anchor first), with a short zoom blur on arrival.
   function shots(id, duration) {
     const root = document.getElementById(id + '-q');
     const draw = (t) => {
@@ -105,9 +105,9 @@ window.FX = (() => {
         const face = move === 'zoom' || move === 'zoomout' || move === 'punch' || move === 'snap' || move === 'push' || move === 'pull';
         for (const picture of pictures) {
           picture.style.transform = camera;
-          // An origin the footage already has is kept.
+          // Footage framed in the editor zooms toward its own anchor, a point of its picture; else toward the shot's face.
           // The move sets the framing itself, so a punch-in left on the footage by the first cut does not add to it.
-          if (face) { picture.style.transformOrigin = '50% 35%'; picture.style.scale = '1'; }
+          if (face) { const own = (picture.dataset.anchor || '').split(' ').map(Number), spot = own.length === 2 && own.every(Number.isFinite) ? own : (shot.dataset.face || '').split(' ').map(Number); picture.style.transformOrigin = spot.length === 2 && spot.every(Number.isFinite) ? `${spot[0] * 100}% ${spot[1] * 100}%` : '50% 35%'; picture.style.scale = '1'; }
           // Only a blur set here is ever taken away again.
           // A punch or snap arrives through a short zoom blur, so the jump in size reads as camera movement, not a crop.
           const ease = move === 'punch' || move === 'snap' ? 1 - out(clamp(local / 0.16)) : 0;

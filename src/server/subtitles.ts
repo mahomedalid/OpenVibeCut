@@ -74,7 +74,7 @@ export function onTimeline(words: Word[], s: Pick<Source, 'start' | 'duration' |
 }
 
 /** What one caption can have of its own besides its style. */
-const OWN = ['colour', 'base', 'spacing', 'font'] as const;
+const OWN = ['colour', 'base', 'spacing', 'font', 'leading', 'gradient'] as const;
 export type Own = Partial<Record<(typeof OWN)[number], string>>;
 type Spoken = { text: string; start: number; end: number; at?: number[]; look?: string; motion?: string; own?: Own };
 type Size = { width: number; height: number; duration: number };
@@ -216,8 +216,9 @@ export function dressSome(made: string, size: Size, wanted: Dress) {
   if (motion !== undefined && !isMotion(motion)) throw new Error(`no caption animation called "${motion}"`);
   if (place !== undefined && !['top', 'middle', 'low'].includes(place)) throw new Error('place is top, middle or low');
   // An empty value goes back to the style's own.
-  for (const k of ['colour', 'base'] as const) if (wanted[k] && !/^#[0-9a-f]{6}$/i.test(wanted[k])) throw new Error(`${k} is a colour like #ffcc1a`);
+  for (const k of ['colour', 'base', 'gradient'] as const) if (wanted[k] && !/^#[0-9a-f]{6}$/i.test(wanted[k])) throw new Error(`${k} is a colour like #ffcc1a`);
   if (wanted.spacing && !(Number(wanted.spacing) >= -0.1 && Number(wanted.spacing) <= 0.4)) throw new Error('letter spacing is between -0.1 and 0.4');
+  if (wanted.leading && !(Number(wanted.leading) >= 0.5 && Number(wanted.leading) <= 2)) throw new Error('line height is between 0.5 and 2 (1 is as the style was drawn)');
   if (wanted.font && !FONT_CHOICES.some(([f]) => f === wanted.font)) throw new Error(`font is one of: ${FONT_CHOICES.map(([f]) => f).filter(Boolean).join(', ')}`);
   const own = Object.fromEntries(OWN.flatMap((k) => (wanted[k] === undefined ? [] : [[`data-${k}`, wanted[k]]])));
   const here = new Map(parse(made).elements.map((e) => [e.id, e]));

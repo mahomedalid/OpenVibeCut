@@ -5,10 +5,11 @@ import { createReadStream, createWriteStream, existsSync, watch } from 'node:fs'
 import { appendFile, mkdir, readFile, readdir, rename, rm, stat, unlink, writeFile, copyFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { ask, channelDir, journal, notes, presence, projectPresence, readCount, requests, stopped, stopRequests } from './channel.ts';
+import type { Framing } from '../core/framing.ts';
 import * as comp from './composition.ts';
 import { placeSound, refreshHelpers } from './sfx.ts';
 import * as effects from './effects.ts';
@@ -54,6 +55,7 @@ export type Op =
   | { type: 'brand'; file: string; brand: Record<string, string> }
   | { type: 'footage'; file: string; id: string; src: string }
   | { type: 'media'; file: string; id: string; trim?: number; sound?: boolean }
+  | { type: 'framing'; file: string; id: string; framing: Framing; all?: boolean }
   | { type: 'caption-add'; file: string; at: number; text: string }
   | { type: 'remove-clip'; file: string; id: string }
   | { type: 'move'; file: string; id: string; move: string }
@@ -301,6 +303,14 @@ export async function openStudio(directory: string, reference?: string, hosted =
     return { id, missing };
   });
 
+  /** A framing from the page, as plain numbers only. */
+  const cleanFraming = (f: unknown): Framing => {
+    const o = (f ?? {}) as Record<string, Record<string, unknown>>, n = (v: unknown) => Number(v);
+    return { picture: { left: n(o.picture?.left), top: n(o.picture?.top), width: n(o.picture?.width), height: n(o.picture?.height) }, anchor: { x: n(o.anchor?.x), y: n(o.anchor?.y) } };
+  };
+  /** The video's frame, which a slot without its own size fills. */
+  const frameSize = async () => { const { width, height } = comp.readRoot(await readFile(join(root, 'index.html'), 'utf8')); return { width: width || 1080, height: height || 1920 }; };
+
   const apply = (op: Op) => op.type === 'cut-shot' ? cutShot(op.file, op.id) : serial(async () => {
     const file = op.type === 'audio' || op.type === 'sound-add' || op.type === 'sound-set' || op.type === 'sound-remove' ? 'index.html' : op.file;
     if (!known.has(file)) throw new Error('unknown file');
@@ -320,6 +330,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
     else if (op.type === 'sound-add') { const made = await placeSound(root, before, op.kind, Number(op.at)); after = made.source; id = made.id; label = `added ${op.kind} sound`; }
     else if (op.type === 'sound-set') { after = comp.setSound(before, op.id, op); label = `sound ${op.id}`; }
     else if (op.type === 'sound-remove') { after = comp.removeSound(before, op.id); label = `deleted ${op.id}`; }
+    else if (op.type === 'framing') { const made = comp.setFraming(before, op.id, cleanFraming(op.framing), await frameSize(), !!op.all); await refreshHelpers(root); after = made.source; label = made.ids.length > 1 ? `framing of ${made.ids.length} shots` : `framing of ${op.id}`; }
     else if (op.type === 'footage') { after = comp.setFootage(before, op.id, op.src); label = `footage in ${op.id}`; }
     else if (op.type === 'media') {
       // The export refuses a clip that claims sound it does not have.
@@ -565,7 +576,7 @@ export async function openStudio(directory: string, reference?: string, hosted =
             const { made, size, source } = await currentCaptions(root, used);
             const look = typeof data.look === 'string' ? data.look : undefined, motion = typeof data.motion === 'string' ? data.motion : undefined;
             const ids = Array.isArray(data.ids) ? data.ids.map(String) : [];
-            const own = Object.fromEntries(['colour', 'base', 'spacing', 'font'].flatMap((k) => (typeof data[k] === 'string' ? [[k, data[k]]] : [])));
+            const own = Object.fromEntries(['colour', 'base', 'spacing', 'font', 'leading', 'gradient'].flatMap((k) => (typeof data[k] === 'string' ? [[k, data[k]]] : [])));
             const every = ids.length ? ids : comp.parse(source).clips.map((c) => c.id);
             let after: string;
             if (ids.length || Object.keys(own).length) after = dressSome(source, size, { ids: every, look, motion, ...own });
@@ -600,6 +611,21 @@ export async function openStudio(directory: string, reference?: string, hosted =
           return made;
         });
         return json(res, 200, done);
+      }
+      if (path === '/api/face') {
+        // Where the speaker's face is in one shot's footage, as a point of its picture: found the same way on every computer.
+        const file = String(data.file ?? '');
+        if (!known.has(file)) throw new Error('unknown file');
+        const source = await readFile(join(root, file), 'utf8');
+        const clip = comp.parse(source).clips.find((c) => c.id === String(data.id ?? ''));
+        if (!clip?.footage || clip.footage.kind !== 'video') throw new Error('Pick a video shot first.');
+        const media = resolve(root, clip.footage.src);
+        if (!media.startsWith(resolve(root) + sep) || !existsSync(media)) throw new Error('The footage file is missing.');
+        const rate = Number(new RegExp(`id="${clip.id}"[^>]*data-playback-rate="([\\d.]+)"`).exec(source)?.[1]) || 1;
+        const from = clip.footage.trim, to = from + Math.max(0.5, clip.duration * rate);
+        const { track, speakerIn } = await import('./faces.ts');
+        const point = speakerIn(await track(media, { from, to }), 0, to - from) ?? null;
+        return json(res, 200, { point: point && { x: Math.round(point.x * 1000) / 1000, y: Math.round(point.y * 1000) / 1000 } });
       }
       if (path === '/api/op') return json(res, 200, await apply(data));
       if (path === '/api/effects') return json(res, 200, await effectAction(data));

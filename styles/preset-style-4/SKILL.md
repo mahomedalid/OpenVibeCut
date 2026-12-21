@@ -1,9 +1,9 @@
 ---
 name: style-4
-description: The built-in "Brand Reveal" motion graphics style. A professional method for fast, premium brand, product and launch videos built from layers (no footage needed). Read when a motion graphics video is to be made in Brand Reveal.
+description: The built-in "Product Drop" motion graphics style. A professional method for fast, premium brand, product and launch videos built from layers (no footage needed). Read when a motion graphics video is to be made in Product Drop.
 ---
 
-# Brand Reveal: the motion graphics method
+# Product Drop: the motion graphics method
 
 This style is for **motion graphics**: videos built from shapes, type, icons, the person's own screens and logos, and animation. (UGC and talking-head footage have their own styles; do not use this one to edit footage.)
 
@@ -12,6 +12,12 @@ A style is a skill to adapt, not a layout to fill. It fixes the **structure, tem
 Companion skills in this repo, read the ones a beat needs (paths from the OpenVibeCut folder): `skills/motion/motion-art-direction`, `animation-principles`, `kinetic-typography`, `logo-animation`, `color-motion`, `shot-composition`, `motion-background`, `chart-animation`, `animated-infographic`, `beat-sync-editing`, `soundtrack`. Use HyperFrames for building and rendering.
 
 ---
+
+## 0. Meaning before shape
+
+Every object, icon and move on screen is chosen for what the beat means, never because a word sounds or looks like
+something. The person's own product, screens and logo beat anything drawn. Write each beat's job and its device,
+with `why:`, in `production/direction.md` before building.
 
 ## 1. Intake (do this before any design)
 

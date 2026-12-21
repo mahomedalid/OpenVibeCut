@@ -109,9 +109,10 @@ export function phrases(words: Word[], opts: { words?: number; chars?: number; p
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /** The edit as ordinary compositions: one shot per kept stretch, its slice of the take, and its captions. */
-export function assemble(parts: Segment[], src: string, size: { width: number; height: number }, hook: string, settings: CaptionSettings = DEFAULTS, captions = true) {
+/** `frame` is the project's own shape when it has one: footage of another shape is cropped to it, never the other way round. */
+export function assemble(parts: Segment[], src: string, size: { width: number; height: number }, hook: string, settings: CaptionSettings = DEFAULTS, captions = true, frame?: { width: number; height: number }) {
   const { style, timing: when, cuts } = settings, place = { top: [0.22, 0.22], middle: [0.45, 0.45], low: [0.74, 0.62] }[style.place];
-  const ratio = ratioNear(size.width, size.height);
+  const ratio = ratioNear(frame?.width ?? size.width, frame?.height ?? size.height);
   let at = 0;
   const placed = parts.map((s) => { const length = +(s.end - s.start).toFixed(4), from = at; at = +(at + length).toFixed(4); return { ...s, from, length }; });
   const total = at;
@@ -213,15 +214,45 @@ export function keepOverlays(before: string, after: string, parts: Segment[]) {
   return { html: keep.length && close.test(after) ? after.replace(close, keep.map((k) => (k.endsWith('\n') ? k : `${k}\n`)).join('') + '$1') : after, moved, dropped };
 }
 
+/** The shape of a project that already has one, read from its main file. */
+const frameOf = async (root: string) => {
+  const m = /data-width="(\d+)" data-height="(\d+)"/.exec(await readFile(join(root, 'index.html'), 'utf8').catch(() => ''));
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : undefined;
+};
+
+/** Long shots split at the gap between two words, so a short-form edit has a shot to punch into every few seconds.
+ *  The split is in the silence between words, and the two shots meet there, so nothing said is lost. Ends of sentences are preferred. */
+export function splitLong(parts: Segment[], longest: number): Segment[] {
+  return parts.flatMap((p) => {
+    if (!(longest > 0) || p.end - p.start <= longest * 1.3 || p.words.length < 4) return [p];
+    const out: Segment[] = [];
+    let from = p.start, words: Word[] = [];
+    p.words.forEach((w, i) => {
+      words.push(w);
+      const next = p.words[i + 1];
+      if (!next) return;
+      const long = w.end - from, ends = /[.!?,;:]$/.test(w.text);
+      // Room left for a shot of its own after this one, too.
+      if ((long >= longest || (ends && long >= longest * 0.6)) && p.end - next.start >= longest * 0.5) {
+        const at = +((w.end + next.start) / 2).toFixed(4);
+        out.push({ ...p, start: from, end: at, words });
+        from = at; words = [];
+      }
+    });
+    out.push({ ...p, start: from, end: p.end, words });
+    return out;
+  });
+}
+
 /** Cuts the video to the agent's paper edit. Only the cut changes: graphics, sounds and captions stay. */
-export async function cutTo(root: string, text: string, given: unknown = DEFAULTS) {
+export async function cutTo(root: string, text: string, given: unknown = DEFAULTS, longest = 0) {
   const settings = clean(given), spans = readSpans(text);
   const words: Record<string, Word[]> = {};
   for (const take of new Set(spans.map((s) => s.take))) words[take] = await recogniseOnce(join(root, 'assets', take), settings);
-  const parts = partsFor(spans, words, settings.cuts);
+  const parts = splitLong(partsFor(spans, words, settings.cuts), longest);
   if (!parts.length) throw new Error('no words are said inside those spans');
   const size = await probe(join(root, 'assets', spans[0].take));
-  const edit = assemble(parts, parts[0].src!, size, '', settings, false);
+  const edit = assemble(parts, parts[0].src!, size, '', settings, false, await frameOf(root));
   const index = join(root, 'index.html');
   const current = await readFile(index, 'utf8').catch(() => null);
   const before = await readFile(join(root, 'compositions/cut.html'), 'utf8').catch(() => '');
@@ -296,7 +327,7 @@ export async function autocut(root: string, src: string | string[], hook: string
   });
   if (!parts.length || !size) throw new Error(clips.length > 1 ? 'no speech was found in those videos' : 'no speech was found in that video');
   // Captions are made later, in the editor, where their look and words can be chosen. The speech is still heard here, to find the cuts.
-  const edit = assemble(parts, takes[0].src, size, hook.trim().slice(0, 90), settings, false);
+  const edit = assemble(parts, takes[0].src, size, hook.trim().slice(0, 90), settings, false, await frameOf(root));
   for (const [name, content] of Object.entries(edit.files)) await writeFile(join(root, name), content);
   await mkdir(join(root, 'production'), { recursive: true });
   const joined = takes.length > 1 ? `\n## Clips joined, in order\n\n${takes.map((t) => `- ${t.src} starts at ${t.offset.toFixed(1)} s of the combined takes`).join('\n')}\n` : '';

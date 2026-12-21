@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentCursor } from './AgentCursor.tsx';
 import { find, post, upload, url, type Clip, type Entry, type Model, type Op, type Panel, agentName } from './api.ts';
 import { Icon, Mark } from './icons.tsx';
-import { AgentLink, usePoll, type Agent } from './StudyView.tsx';
+import { AgentLink, online as agentOnline, usePoll, type Agent } from './StudyView.tsx';
 import { Inspector } from './Inspector.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { Director } from './Director.tsx';
@@ -19,6 +19,7 @@ import type { Tab } from './Director.tsx';
 import { loadStill, type Profile, type Still } from './effectsLab.ts';
 import { EditorSkeleton } from './Skeleton.tsx';
 import { Stage, type StageHandle } from './Stage.tsx';
+import { useFraming } from './useFraming.ts';
 import { Timeline } from './Timeline.tsx';
 import { clean as cleanContext, type Context } from '../server/context.ts';
 import { ContextChecklist, contextSteps } from './ContextChecklist.tsx';
@@ -187,6 +188,11 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
     try { await work(); setStatus(done); } catch (e) { setStatus((e as Error).message); await stage.current?.reload(); }
   }, []);
   const op = useCallback((o: Op) => run(() => post('/api/op', o)), [run]);
+  // The selected footage's framing, edited on the canvas and in the inspector alike.
+  const frame = useFraming(model, selected, stage, (panel, id, framing, all) => void op({ type: 'framing', file: panel.file, id, framing, all }));
+  const frameRef = useRef(frame);
+  frameRef.current = frame;
+  const findFace = useCallback(async (id: string) => (await post<{ point: { x: number; y: number } | null }>('/api/face', { id, file: find(latest.current.model, id)?.panel.file })).point, []);
 
   const show = useCallback((id: string) => {
     const found = find(latest.current.model, id);
@@ -291,6 +297,12 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
         const n = e.shiftKey ? 10 : 1;
         return style(selected!, { translate: `${x + a[0] * n}px ${y + a[1] * n}px` });
       }
+      // Alt and an arrow nudges the selected footage's picture, as it does any other item.
+      const f = frameRef.current;
+      if (e.altKey && f) {
+        const n = e.shiftKey ? 10 : 1, p = f.value.picture;
+        return f.commit({ ...f.value, picture: { ...p, left: p.left + a[0] * n, top: p.top + a[1] * n } });
+      }
       if (a[0]) seek(time + a[0] * (e.shiftKey ? 1 : 1 / 30));
     };
     window.addEventListener('keydown', key);
@@ -332,7 +344,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
   const insert = (name: 'text' | 'shape' | 'image', title: string, run: () => void) => <button type="button" className="icon-button" aria-label={`Add ${title}`} title={`Add ${title}`} onClick={run}><Icon name={name} /></button>;
   const busy = exporting || /failed|error/i.test(status);
 
-  const online = model.presence.state === 'listening' || model.presence.state === 'working' || (!!linked && linked.state !== 'offline');
+  const online = model.presence.state === 'listening' || model.presence.state === 'working' || (!!linked && agentOnline(linked));
   const shape = model.width * 16 === model.height * 9 ? '9:16' : model.width === model.height ? '1:1' : model.width * 5 === model.height * 4 ? '4:5' : model.width * 9 === model.height * 16 ? '16:9' : `${model.width}×${model.height}`;
   const compare: 'off' | 'side' | 'over' | 'diff' = model.reference ? chosen ?? 'side' : 'off';
   // While an agent works, it is visible: a cursor with its name glides to what it is on, and the timeline lights that clip.
@@ -433,7 +445,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
             </>}
             {focus && <button type="button" className="link" onClick={() => setFocus(null)}>Show whole frame</button>}
           </div>
-          <Stage ref={stage} model={model} time={time} playing={playing} selected={full || picked?.clip.effect ? null : selected} flash={flash} live={live} focus={focus} guides={!full && guides} compare={compare} opacity={opacity}
+          <Stage ref={stage} model={model} time={time} playing={playing} framing={full || picked?.clip.effect ? null : frame} selected={full || picked?.clip.effect ? null : selected} flash={flash} live={live} focus={focus} guides={!full && guides} compare={compare} opacity={opacity}
             keep={marking && picked?.clip.effect ? { boxes: picked.clip.effect.keep ?? [], onDone: () => setMarking(false), onBox: (box) => void run(async () => { await post('/api/effects', { action: 'set', id: picked.clip.id, keep: [...(picked.clip.effect!.keep ?? []), box] }); await load(); show(picked.clip.id); }, 'kept in front') } : null}
             effect={choosing ? { spec: choosing, still, profile, photo, point: pin, colour: tint, onPoint: setPin } : null}
             onSelect={pickClip} onStyle={style} onEditText={() => { setTab('edit'); setTimeout(() => document.getElementById('text-field')?.focus(), 50); }} />
@@ -449,7 +461,7 @@ function Editor({ model, load }: { model: Model; load(): Promise<Model> }) {
         </section>
         <Director tab={tab} onTab={setTab} settings={!picked ? null : picked.clip.effect ? <EffectPanel key={picked.clip.id} clip={picked.clip} marking={marking} onMark={() => { if (!marking) { stage.current?.pause(); setPlaying(false); if (time < picked.clip.start || time >= picked.clip.start + picked.clip.duration) seek(picked.clip.start + picked.clip.duration * 0.6); } setMarking(!marking); }} onColour={(c) => stage.current?.recolour(picked.clip.id, c)} onAsk={ask} run={(work) => void run(async () => { await work(); await load(); show(picked.clip.id); })}
             onLength={(seconds) => void timing(picked.panel, { ...picked.clip, duration: Math.min(seconds, model.duration - picked.clip.start) }).then(() => load())}
-            onRemove={() => { setSelected(null); void run(async () => { await post('/api/effects', { action: 'remove', id: picked.clip.id }); await load(); }, 'effect removed'); }} /> : <Inspector model={model} selected={selected} onClear={() => setSelected(null)} onStyle={style} onFootage={footage} onBrand={(panel, brand) => void run(async () => { await post('/api/op', { type: 'brand', file: panel.file, brand }); await load(); }, 'brand updated')} onMedia={(panel, id, change) => op({ type: 'media', file: panel.file, id, ...change })} look={selected ? stage.current?.look(selected) : undefined} onPreview={(id, value) => stage.current?.preview(id, value)} onTiming={timing} onSelect={show}
+            onRemove={() => { setSelected(null); void run(async () => { await post('/api/effects', { action: 'remove', id: picked.clip.id }); await load(); }, 'effect removed'); }} /> : <Inspector model={model} selected={selected} onClear={() => setSelected(null)} onStyle={style} onFootage={footage} onBrand={(panel, brand) => void run(async () => { await post('/api/op', { type: 'brand', file: panel.file, brand }); await load(); }, 'brand updated')} onMedia={(panel, id, change) => op({ type: 'media', file: panel.file, id, ...change })} frame={frame} onFindFace={findFace} look={selected ? stage.current?.look(selected) : undefined} onPreview={(id, value) => stage.current?.preview(id, value)} onTiming={timing} onSelect={show}
             onText={(id, text) => op({ type: 'text', file: find(model, id)!.panel.file, id, text })}
             onRemove={(id) => { setSelected(null); void op({ type: 'remove', file: find(model, id)!.panel.file, id }); }} />} slash={slash} still={still} cutting={cutting} photo={photo} profile={profile} pinned={!!pin} onClearPin={() => setPin(null)} onEffect={addEffect} onPreview={(e, colour) => { setChoosing(e); setTint(colour ?? null); if (!e) setPin(null); }} model={model} selected={selected} onClear={() => setSelected(null)} onSelect={show} fail={setStatus} onAsk={ask} onConnect={() => setTimeout(() => setMenu('agent'))}
           onRestore={(n) => run(() => post('/api/restore', { n }), 'restored')} onShow={(entry) => { const id = entry.ids.find((i) => find(model, i)); if (id) show(id); }}

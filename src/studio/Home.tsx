@@ -8,6 +8,7 @@ import { Preview } from './Preview.tsx';
 import { Exports, Trash } from './Library.tsx';
 import { Styles, useStyles } from './CloneStyle.tsx';
 import { Create } from './Create.tsx';
+import { ClipFolder, ClippingView } from './Clipping.tsx';
 import { Skills } from './Skills.tsx';
 import { Sponsors } from './Sponsors.tsx';
 import { Coffee } from './Coffee.tsx';
@@ -16,7 +17,7 @@ import { Settings } from './Settings.tsx';
 import { HubSkeleton } from './Skeleton.tsx';
 import { ago, ratioOf, seconds } from './format.ts';
 
-type View = 'home' | 'styles' | 'skills' | 'exports' | 'trash' | 'settings';
+type View = 'home' | 'styles' | 'skills' | 'exports' | 'trash' | 'settings' | 'clipping';
 const preview = (p: ProjectCard) => `/p/${p.name}/comp/index.html?v=${Math.round(p.modified)}`;
 
 function Card({ project, say }: { project: ProjectCard; say(message: string): void }) {
@@ -75,6 +76,8 @@ export function Home() {
   const [data, setData] = useState<Overview | null>(null);
   const [identity, setIdentity] = useState<Context>(EMPTY);
   const [view, setView] = useState<View>((location.hash.slice(1).split('/')[0] as View) || 'home');
+  // A long video's page is #clipping/<folder>; everything else is one word.
+  const [folder, setFolder] = useState(() => (location.hash.startsWith('#clipping/') ? location.hash.slice(10) : ''));
   const [folded, setFolded] = useState(() => localStorage.getItem('openvibecut-sidebar-folded') === 'true');
   useEffect(() => { localStorage.setItem('openvibecut-sidebar-folded', String(folded)); }, [folded]);
   // The name beside the settings button comes from the saved context. Settings reports every change, so it follows along as you type.
@@ -103,18 +106,22 @@ export function Home() {
   if (!data) return message ? <p className="boot">{message}</p> : <HubSkeleton />;
 
   const say = (m: string) => { setMessage(m); void load(); };
-  const shown = data.projects.filter((p) => p.title.toLowerCase().includes(search.toLowerCase())).sort((a, b) => b.modified - a.modified);
+  // A clip belongs to its long video's folder, so it is not listed on its own.
+  const shown = data.projects.filter((p) => !p.group && p.title.toLowerCase().includes(search.toLowerCase())).sort((a, b) => b.modified - a.modified);
+  const folders = data.clippings.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
   const mark = (identity.mode === 'brand' ? identity.brand.name || identity.creator.name : identity.creator.name || identity.brand.name).trim();
   const avatarFile = identity.creator.photo || (identity.mode === 'brand' ? identity.brand.assets.find((asset) => asset.role === 'logo')?.file : '') || '';
   const needs = data.projects.reduce((n, p) => n + p.approvals.length, 0);
   const nav: [View, string, IconName, number][] = [['home', 'Videos', 'video', needs], ['styles', 'Styles', 'styles', cloned.styles.length], ['skills', 'Skills', 'sparkles', 0], ['exports', 'Exports', 'save', data.exports.length], ['trash', 'Trash', 'trash', data.trash.length]];
   const go = (v: View) => { setView(v); history.replaceState(null, '', v === 'home' ? '/' : `/#${v}`); };
+  // The list is fetched again first: a folder made a moment ago is not in the one on screen yet.
+  const openClipping = (name: string) => { void load().then(() => { setFolder(name); setView('clipping'); history.replaceState(null, '', `/#clipping/${name}`); }); };
 
   return (
     <div className={`hub${folded ? ' hub--folded' : ''}`}>
       <nav className="rail">
         <button type="button" className="rail__brand" aria-label="OpenVibeCut, go to Videos" title="OpenVibeCut" onClick={() => go('home')}><Mark /><b>OpenVibeCut</b></button>
-        {nav.map(([v, text, icon, count]) => <button key={v} data-view={v} className={`item${view === v ? ' on' : ''}`} title={folded ? text : undefined} aria-label={text} onClick={() => go(v)}><Icon name={icon} /><span>{text}</span>{count > 0 && <small>{count}</small>}</button>)}
+        {nav.map(([v, text, icon, count]) => <button key={v} data-view={v} className={`item${view === v || (v === 'home' && view === 'clipping') ? ' on' : ''}`} title={folded ? text : undefined} aria-label={text} onClick={() => go(v)}><Icon name={icon} /><span>{text}</span>{count > 0 && <small>{count}</small>}</button>)}
         <span className="gap" />
         <ThemeMenu row />
         <Coffee place="rail" />
@@ -129,17 +136,18 @@ export function Home() {
         <div className="home-cols">
           <div className="home-main">
         {view === 'home' && <>
-          <Create taken={data.projects.map((p) => p.name)} cloned={cloned} style={style} onStyle={choose} onStyles={() => go('styles')} fail={say} />
-          {data.projects.length > 0 && <section className="recent">
+          <Create taken={data.projects.map((p) => p.name)} cloned={cloned} style={style} onStyle={choose} onStyles={() => go('styles')} fail={say} onClip={openClipping} />
+          {(data.projects.length > 0 || data.clippings.length > 0) && <section className="recent">
             <div className="section-head">
-              <h2>Recent <small>{data.projects.length}</small></h2>
+              <h2>Recent <small>{shown.length + folders.length}</small></h2>
               <span className="gap" />
               <input type="search" aria-label="Search videos" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            {!shown.length && <p className="none">No video matches.</p>}
-            <div className="grid">{shown.map((p) => <Card key={p.name} project={p} say={say} />)}</div>
+            {!shown.length && !folders.length && <p className="none">No video matches.</p>}
+            <div className="grid">{folders.map((c) => <ClipFolder key={c.name} folder={c} clips={data.projects.filter((p) => p.group === c.name)} onOpen={openClipping} say={say} />)}{shown.map((p) => <Card key={p.name} project={p} say={say} />)}</div>
           </section>}
         </>}
+        {view === 'clipping' && <ClippingView folder={data.clippings.find((c) => c.name === folder)} clips={data.projects.filter((p) => p.group === folder).sort((a, b) => a.name.localeCompare(b.name))} onBack={() => go('home')} say={say} />}
         {view === 'styles' && <Styles cloned={cloned} chosen={style} fail={setMessage} onUse={(id) => { choose(id); go('home'); }} />}
         {view === 'skills' && <Skills />}
         {view === 'exports' && <Exports list={data.exports} say={say} onHome={() => go('home')} />}
