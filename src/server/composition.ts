@@ -1,8 +1,10 @@
+import { anchorInSlot, boxOf, problemWith, styleFor, type Box, type Framing } from '../core/framing.ts';
 import { parseFragment, type DefaultTreeAdapterTypes as T } from 'parse5';
 
 /** Reads and surgically edits HyperFrames composition files, leaving everything else byte for byte. */
 
-export interface Footage { kind: 'video' | 'image'; src: string; trim: number; sound: boolean; slot: string; scale: string }
+/** `style` is how the footage is written, which the editor reads its framing from (see core/framing.ts). */
+export interface Footage { kind: 'video' | 'image'; src: string; trim: number; sound: boolean; slot: string; scale: string; style: Record<string, string>; anchor?: string }
 /** A "/" effect on a clip: which one, what it says, and who added it. */
 export interface Applied { name: string; content: Record<string, unknown>; strength: number; by: 'you' | 'agent'; why: string; point?: [number, number]; cutout?: 'preparing' | 'ready' | 'failed'; problem?: string; keep?: number[][] }
 export interface Clip { id: string; start: number; duration: number; offset: number; rate: number; footage?: Footage; move?: string; follows?: string; effect?: Applied }
@@ -64,7 +66,7 @@ export function parse(source: string): Composition {
       const move = attr(e, 'data-move'), follows = attr(e, 'data-follows');
       const name = attr(e, 'data-effect');
       clips.push({ id, ...(name !== undefined && { effect: appliedOf(source, e, name) }), ...(move !== undefined && { move }), ...(follows !== undefined && { follows }), start: Number(attr(e, 'data-start') ?? 0), duration: Number(attr(e, 'data-duration') ?? 0), offset: Number(attr(e, 'data-anim-in') ?? attr(e, 'data-start') ?? 0), rate: Number(attr(e, 'data-anim-rate') ?? 1),
-        ...(media && { footage: { kind: media, src: attr(e, 'src') ?? '', trim: Number(attr(e, 'data-media-start') ?? 0), sound: attr(e, 'data-has-audio') === 'true', slot: attr(e, 'data-fills') ?? '', scale: parseStyle(attr(e, 'style') ?? '').scale ?? '1' } }) });
+        ...(media && { footage: { kind: media, src: attr(e, 'src') ?? '', trim: Number(attr(e, 'data-media-start') ?? 0), sound: attr(e, 'data-has-audio') === 'true', slot: attr(e, 'data-fills') ?? '', scale: parseStyle(attr(e, 'style') ?? '').scale ?? '1', style: parseStyle(attr(e, 'style') ?? ''), anchor: attr(e, 'data-anchor') } }) });
       return;
     }
     if (!clip) return;
@@ -141,6 +143,43 @@ export function setStyle(source: string, id: string, style: Record<string, strin
     else delete current[property];
   }
   return setAttributes(source, id, { style: Object.entries(current).map(([k, v]) => `${k}:${v}`).join(';') });
+}
+
+/** The slot a piece of footage covers: its own box when it has one, else the whole frame. */
+export function slotBoxOf(source: string, footageId: string, frame: { width: number; height: number }): Box {
+  const slotId = attr(find(source, footageId), 'data-fills');
+  if (slotId) try { const box = boxOf(parseStyle(attr(find(source, slotId), 'style') ?? '')); if (box) return box; } catch { /* the slot is in another file */ }
+  return { left: 0, top: 0, width: frame.width, height: frame.height };
+}
+
+/**
+ * Frames footage the way a traditional editor does (see core/framing.ts): the picture's box in the slot's space and
+ * the anchor that zooms aim at. The shot it follows gets the anchor as data-face, so its camera moves and
+ * punch-ins aim at the same place. `all` puts the same framing, relative to each slot, on every clip of the same footage.
+ */
+export function setFraming(source: string, id: string, framing: Framing, frame: { width: number; height: number }, all = false) {
+  const clips = parse(source).clips;
+  const target = clips.find((c) => c.id === id);
+  if (!target?.footage) throw new Error(`no footage "${id}"`);
+  const home = slotBoxOf(source, id, frame);
+  const problem = problemWith(framing, home);
+  if (problem) throw new Error(problem);
+  const ids = all ? clips.filter((c) => c.footage?.src === target.footage!.src).map((c) => c.id) : [id];
+  let out = source;
+  for (const one of ids) {
+    // The same framing on another slot: the picture keeps its place and size relative to that slot.
+    const slot = slotBoxOf(out, one, frame), k = slot.width / home.width;
+    const picture = { left: slot.left + (framing.picture.left - home.left) * k, top: slot.top + (framing.picture.top - home.top) * k, width: framing.picture.width * k, height: framing.picture.height * k };
+    const here: Framing = { ...framing, picture };
+    const style = { ...parseStyle(attr(find(out, one), 'style') ?? ''), position: 'absolute' };
+    for (const [k2, v] of Object.entries(styleFor(here))) { if (v) style[k2] = v; else delete style[k2]; }
+    const { anchor } = here;
+    out = setAttributes(out, one, { style: Object.entries(style).map(([k2, v]) => `${k2}:${v}`).join(';'), 'data-anchor': `${anchor.x} ${anchor.y}` });
+    const shot = attr(find(out, one), 'data-follows');
+    const face = anchorInSlot(here, slot);
+    if (shot) try { out = setAttributes(out, shot, { 'data-face': `${face.x} ${face.y}` }); } catch { /* the shot is in another file: the footage alone is framed */ }
+  }
+  return { source: out, ids };
 }
 
 /** Changes the words and colours of a template video everywhere they appear. */

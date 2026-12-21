@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { candidatesText, fit, fitText, cutArgs, heatOver, parseCaptions, rangeArgs, readPicks, safeLink, seconds, streamsOf, transcript, windows } from '../src/server/clipper.ts';
+import { closeAt, openAt, candidatesText, fit, fitText, cutArgs, heatOver, parseCaptions, rangeArgs, readPicks, safeLink, seconds, streamsOf, transcript, windows } from '../src/server/clipper.ts';
 
 const talk = (from: number, to: number, step = 0.5) => Array.from({ length: Math.floor((to - from) / step) }, (_, i) => ({ text: `w${i}${i % 8 === 7 ? '.' : ''}`, start: from + i * step, end: from + i * step + 0.4 }));
 
@@ -77,9 +77,19 @@ test('direct streams are chosen from the page data, and clips are cut from them'
   assert.equal(streamsOf({ formats: [] }), undefined);
 });
 
+test('a dubbed audio track is never chosen, even when it has the best bitrate', () => {
+  const info = { formats: [
+    { url: 'https://v/1080', vcodec: 'avc1', acodec: 'none', height: 1080, ext: 'mp4', protocol: 'https' },
+    { url: 'https://a/hindi?xtags=acont%3Ddubbed%3Alang%3Dhi', vcodec: 'none', acodec: 'opus', abr: 160, ext: 'webm', protocol: 'https' },
+    { url: 'https://a/german', vcodec: 'none', acodec: 'mp4a', abr: 130, ext: 'm4a', protocol: 'https', format_note: 'German (Germany), dubbed-auto, medium' },
+    { url: 'https://a/english', vcodec: 'none', acodec: 'mp4a', abr: 128, ext: 'm4a', protocol: 'https', format_note: 'English (US) original (default), medium' },
+  ] };
+  assert.equal(streamsOf(info, 1)?.audio?.url, 'https://a/english');
+});
+
 test('the downloader fallback fetches only the picked seconds, with the link after `--`', () => {
   const args = rangeArgs('https://youtu.be/x', { id: '01', start: 750, end: 800, hook: '', why: '' }, 'o.mp4', 3600);
-  assert.equal(args[args.indexOf('--download-sections') + 1], '*749.00-801.00');
+  assert.equal(args[args.indexOf('--download-sections') + 1], '*745.00-805.00');
   assert.deepEqual(args.slice(-2), ['--', 'https://youtu.be/x']);
 });
 
@@ -92,4 +102,72 @@ test('the fit says whether the video can give the clips asked for', () => {
   assert.ok(short.room < 8);
   assert.match(fitText(short), /Short by \d+/);
   assert.match(fitText(fit(words, [], {})), /any number of clips of 25–75 s/);
+});
+
+test('the format, video style and caption look chosen on the home page reach every clip', async () => {
+  const { mkdtemp, readFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { queueClip } = await import('../src/server/agentJobs.ts');
+  const home = await mkdtemp(join(tmpdir(), 'rv-clip-'));
+  await queueClip(home, 'talk', { url: 'https://youtu.be/abc', format: '9:16', style: 'my-style', template: 'clean' });
+  const job = await readFile(join(home, 'talk/CLIP.md'), 'utf8');
+  assert.match(job, /--ratio 9:16 --style "my-style" --template "clean"/);
+  assert.match(job, /production\/EDIT\.md/);
+  await queueClip(home, 'wide', { url: 'https://youtu.be/abc', format: '16:9' });
+  assert.match(await readFile(join(home, 'wide/CLIP.md'), 'utf8'), /--ratio 16:9/);
+});
+
+test('the clip opens where the picked opening words are said, not where the published captions say', () => {
+  const w = (text: string, start: number) => ({ text, start, end: start + 0.3 });
+  const heard = [w('love', 0.2), w('life.', 0.6), w('For', 1.5), w('so', 1.8), w('many', 2.1), w('of', 2.4), w('us', 2.7)];
+  assert.ok(Math.abs(openAt(heard, "For so many of us, it's that", 0.9) - 1.38) < 0.01, 'found by the words');
+  assert.ok(Math.abs(openAt(heard, 'something else entirely', 1.3) - 1.38) < 0.01, 'else the nearest sentence start');
+  assert.ok(Math.abs(openAt([], 'nothing heard', 0.85) - 0.7) < 0.01, 'else the plan');
+});
+
+test('the clip ends where the sentence nearest the planned end ends', () => {
+  const w = (text: string, end: number) => ({ text, start: end - 0.3, end });
+  const heard = [w('one.', 10), w('two', 12), w('three.', 14.5), w('four.', 20)];
+  assert.ok(Math.abs(closeAt(heard, 13) - 14.65) < 0.01, 'the closer sentence end');
+  assert.ok(Math.abs(closeAt(heard, 40) - 40.2) < 0.01, 'no sentence near: the plan');
+});
+
+test('a pick list that would clash is refused before anything is fetched', async () => {
+  const { checkPicks } = await import('../src/server/clipper.ts');
+  const pick = (id: string, start: number, end: number) => ({ id, start, end, hook: '', why: '' });
+  assert.throws(() => checkPicks([]), /no picks/);
+  assert.throws(() => checkPicks([pick('01', 0, 30), pick('01', 60, 90)]), /two picks are numbered 01/);
+  assert.throws(() => checkPicks([pick('01', 0, 40), pick('02', 30, 70)]), /overlap/);
+  assert.throws(() => checkPicks([pick('01', 700, 730)], 600), /after the video ends/);
+  // A pick that runs a little past the end is trimmed to it, and touching picks are fine.
+  assert.equal(checkPicks([pick('01', 570, 610)], 600)[0].end, 600);
+  assert.equal(checkPicks([pick('01', 0, 30), pick('02', 30, 60)]).length, 2);
+});
+
+test('one clip failing to download never stops the others, and is recorded with its reason', async () => {
+  const { mkdtemp, writeFile, readFile, readdir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fetchPicks } = await import('../src/server/clipper.ts');
+  const work = await mkdtemp(join(tmpdir(), 'rv-fetch-'));
+  // Nothing answers on this address, and no downloader is found: every cut fails fast and without the network.
+  await writeFile(join(work, 'source.json'), JSON.stringify({ url: 'https://127.0.0.1:9/v', id: 'v', title: 'T', duration: 600, chapters: [], heat: [], words: [], captions: 'none' }));
+  await writeFile(join(work, 'streams.json'), JSON.stringify({ video: { url: 'https://127.0.0.1:9/video' }, headers: {}, got: Date.now() }));
+  const before = process.env.RV_YTDLP;
+  process.env.RV_YTDLP = join(work, 'no-such-downloader');
+  try {
+    const lines: string[] = [];
+    const result = await fetchPicks(work, [{ id: '01', start: 10, end: 40, hook: '', why: '' }, { id: '02', start: 100, end: 130, hook: '', why: '' }], (l) => lines.push(l));
+    assert.deepEqual(result.made, []);
+    assert.deepEqual(result.failed.map((f) => f.id).sort(), ['01', '02']);
+    assert.match(result.failed[0].error, /downloader is missing/);
+    const state = JSON.parse(await readFile(join(work, 'fetch.json'), 'utf8'));
+    assert.equal(state['01'].state, 'failed');
+    assert.equal(state['02'].state, 'failed');
+    // No half-written cut is left behind for a retry to mistake for a finished one.
+    assert.deepEqual((await readdir(work)).filter((f) => f.startsWith('.fetch-')), []);
+  } finally {
+    if (before === undefined) delete process.env.RV_YTDLP; else process.env.RV_YTDLP = before;
+  }
 });

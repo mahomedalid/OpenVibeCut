@@ -29,3 +29,10 @@ test('a language Parakeet does not hear needs Whisper and its model', () => {
 test('a missing browser is shown but does not block', () => {
   assert.equal(needs(clean({}), have(true, true, true), { ffmpeg: true, chrome: false }).filter((n) => !n.ok && n.required).length, 0);
 });
+
+test('where Parakeet cannot run, Whisper is asked for instead, even if Parakeet was chosen', () => {
+  const e: Engines = { parakeet: { installed: false, size: 640, unsupported: 'Parakeet is not built for Windows on ARM yet.' }, whisper: [{ model: 'base.en', installed: false, size: 148 }], runtime: { installed: false, canInstall: true, command: '' } };
+  const ids = missing({ language: 'en', engine: 'parakeet', whisperModel: 'base.en' }, e);
+  assert.ok(!ids.includes('parakeet'));
+  assert.ok(ids.includes('whisper-runtime'));
+});

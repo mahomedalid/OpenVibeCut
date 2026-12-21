@@ -53,6 +53,15 @@ Never two identical layouts back-to-back. Never stack three loud devices (whip +
 - **Framing**: alternate medium and close; slow push on emotional lines, punch on hard truths, static when words need space.
 - **B-roll**: their library first (movie clips, screens, photos they named). Metaphors should **match what was said**, not generic glass UI or random stock mood.
 
+## Clips cut from a long video
+
+The app cuts, frames and captions these before you see them; you finish them with the brain and each craft.
+- **Understand first.** `brain . build`, then `brain . at <t>` for where the speaker is when a line is said. The clip's job is its one best line.
+- **Camera follows the speaker, never the middle of the picture.** Each shot carries `data-face="x y"` (the speaker's face in the tall frame); the app's zooms and punch-ins already aim there. A podcast has two people: the frame follows whoever is talking and changes on the turn, not in the middle of a sentence. Headroom stays above the eyes; no crop through the chin. Extra moves use `focus` with the speaker's own x and y, zoom 1.1 to 1.3, eased in and out.
+- **Type.** The hook headline is one of the Headline styles, set small over the opening for about three seconds. Running captions use one everyday style; only numbers, names, results and the turning word are lit.
+- **Sound and motion** only as chosen. A callout only for a number, name or list that is actually said.
+- **Transitions are the person's choice.** None, dissolve, glide or flash: never whips, spins or zoom-throughs unasked.
+
 ## Captions (feed-native)
 
 - Word-level timing from real audio. **2–5 words** per caption, 1–2 lines, tight tracking (`-0.02` to `-0.04em`).

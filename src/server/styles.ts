@@ -44,7 +44,63 @@ export interface Style {
 
 /** Styles that ship with the app. Their sample videos are not part of it: see previewFile. */
 export const PRESETS: Style[] = [{
-  id: 'preset-style-1', name: 'Style 1', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true,
+  id: 'preset-style-6', name: 'Editor’s Cut', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-6',
+  about: 'One italic serif word glowing lime, design-tool selections on what you define, numbers that count, and B-roll that turns your ideas into objects.',
+  brief: [
+    'Small white words; the word a line turns on in a glowing italic serif, the topic word selected like in a design tool.',
+    'Numbers you say count up on screen. Nothing invented.',
+    'B-roll on dark fields and white editorial pages, or your own second angle, entered with light flashes.',
+    'Your agent asks you for screens, clips and a second angle line by line, and designs the rest in the theme.',
+    'Your voice first; a whoosh into B-roll, ticks while a number climbs.',
+  ],
+  habits: { videos: 1, seconds: 26, cuts: { shot: 2.4, perMinute: 25, hook: 1.6, pause: 0.22 }, camera: { punch: 0.35, punchScale: 1.12, zoom: 0.1, push: 0.4, pull: 0.05, shake: 0 }, sound: { effects: 0.4, music: false } },
+  captions: { words: 4, chars: 20, letters: 'spoken', place: 'middle', size: 90, punctuation: 'trim', look: 'neon-serif', motion: '' },
+  recipe: {
+    summary: 'A design system, not a template: read the full guide skill named at the top of the job. Editor’s Cut: one glowing italic serif word, selections on what is defined, numbers that count to what was said, B-roll that turns ideas into objects. Every device is chosen by what the line means and what is in the frame.',
+    cuts: ['Remove pauses, fillers and retakes.', 'Cut on the idea; into and out of B-roll through a lime light leak or a white blur flash.'],
+    camera: ['Punch in (1.08 to 1.15) inside a flash; a second angle to reset attention when they have one.'],
+    type: ['Inter 500 white for small words; Instrument Serif italic in a lime gradient with a soft glow for the key word; Inter 900 italic for numbers.'],
+    motion: [
+      'neon-select on the word that names or defines the subject, at most every 8 to 10 s.',
+      'neon-number on any number they say: it counts up to that value; an icon for what is counted.',
+      'A soft lime spotlight disk behind the head for a result or a win.',
+      'Dark concept field B-roll for an abstract idea with an object (a tool, money, growth).',
+      'White editorial page B-roll for a named platform or category: huge olive headline, a cut-out rising into it.',
+    ],
+    sound: ['A whoosh into and out of B-roll, a riser under a light leak, ticks while a counter climbs.'],
+    effects: [],
+    captionStyles: ['Captions in "neon-serif": write "small | KEY | tail".', 'neon-select for the defining word.', 'neon-number for numbers said.', 'modern for connecting lines with no key word.'],
+  },
+}, {
+  id: 'preset-style-5', name: 'Afterglow', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-5',
+  about: 'Neon-lime type that lands on the word that matters, red glass notifications, and dark designed B-roll drawn in glowing line art. Punchy and premium.',
+  brief: [
+    'Small white words around one huge glowing lime word, each arriving as it is said.',
+    'Pauses and fillers out; punch-ins hidden inside a blur, a slow push into the payoff.',
+    'Devices chosen by what you mean: red glass cards for lists, a callout on what you hold up, the topic behind your head.',
+    'B-roll your agent asks you for line by line, or designed in the theme when you have none.',
+    'Your voice first; a soft whoosh on a change of idea.',
+  ],
+  habits: { videos: 1, seconds: 17, cuts: { shot: 4, perMinute: 12, hook: 3, pause: 0.25 }, camera: { punch: 0.3, punchScale: 1.12, zoom: 0, push: 0.4, pull: 0.1, shake: 0 }, sound: { effects: 0.3, music: false } },
+  captions: { words: 4, chars: 18, letters: 'spoken', place: 'middle', size: 96, punctuation: 'trim', look: 'lime-glow', motion: '' },
+  recipe: {
+    summary: 'A design system, not a template: read the full guide skill named at the top of the job. Afterglow: type sandwiches with one glowing lime key word, red glass for negatives, dark designed B-roll. Every device is chosen for what the line means and what is in the frame; never copy the sample.',
+    cuts: ['Remove pauses, fillers and retakes.', 'Cut when the idea changes, not on a timer.'],
+    camera: ['Punch in (1.08 to 1.15) inside a blur pulse; a slow push into the payoff. No shake.'],
+    type: ['Montserrat 800 set tight for captions, Montserrat 300 inside cards.', 'Lime #E0FD55 with a soft glow for the key word only; white for the rest; red only for negatives.'],
+    motion: [
+      'Red glass notification cards for a list of things that pile up or go wrong: one per item, typed as said.',
+      'An object callout (a lime ring that follows it) when the speaker shows something real in frame.',
+      'The topic word behind the head when the line names the subject of the video.',
+      'Blur pulse where the idea changes; ribbed glass where the video turns.',
+      'Designed B-roll: one subject in glowing lime line art on a dark field that performs the line.',
+    ],
+    sound: ['A soft whoosh on a blur pulse or the ribbed glass, a tick per typed card. Nothing on captions.'],
+    effects: ['behind-text for the topic word when the head leaves room.'],
+    captionStyles: ['Captions in "lime-glow": write "small | KEY | tail".', 'lime-glow-fill for a payoff said slowly.'],
+  },
+}, {
+  id: 'preset-style-1', name: 'Midnight Talk', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-1',
   about: 'Dark, cinematic talking head. A look and a way of deciding, fitted to what you say and the footage you have.',
   brief: [
     'Small quiet captions; the word a line turns on becomes a large italic.',
@@ -73,7 +129,7 @@ export const PRESETS: Style[] = [{
     captionStyles: ['inter-playfair for a hook, number or payoff that earns it.'],
   },
 }, {
-  id: 'preset-style-2', name: 'Style 2', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-2',
+  id: 'preset-style-2', name: 'Soft Focus', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-2',
   about: 'Premium depth: you in a soft out-of-focus room, big close-set type, and your clips framed so people step out of them.',
   brief: [
     'Small close-set captions; the word a line turns on grows heavy.',
@@ -95,7 +151,7 @@ export const PRESETS: Style[] = [{
     captionStyles: ['Captions in "style-2"; mark a word only where the line turns.', 'inter-stack for the hook, a point title or the payoff.'],
   },
 }, {
-  id: 'preset-style-3', name: 'Style 3', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-3',
+  id: 'preset-style-3', name: 'Handwritten', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-3',
   about: 'Paper and type: warm film footage that steps onto off-white paper, a tall serif typed for what is felt, quiet and personal.',
   brief: [
     'Small condensed words as you say them; the word a line turns on typed tall in serif.',
@@ -117,7 +173,7 @@ export const PRESETS: Style[] = [{
     captionStyles: ['Captions in "style-3", plain, no highlighted words.'],
   },
 }, {
-  id: 'preset-style-4', name: 'Brand Reveal', kind: 'motion', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-4',
+  id: 'preset-style-4', name: 'Product Drop', kind: 'motion', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-4',
   about: 'Fast, premium motion graphics for brands, products and launches. A structure, a tempo and a motion language that adapt to your brand, assets and details.',
   brief: ["One idea per beat, with a mix of short punch beats and one longer beat where something builds up.", "Entrances are fast and eased: things arrive with motion or blur and settle sharp within a third of a second.", "One accent colour and one neutral pair, taken from the brand. Dark and light fields alternate.", "The objects shown are the person's own: their product, screens, logo, numbers. Nothing generic stands in.", "A clear closing beat with one call to action, then a short held tail."],
   habits: { videos: 1, seconds: 12, cuts: { shot: 2, perMinute: 30, hook: 2.8, pause: 0 }, camera: { punch: 0, punchScale: 1.1, zoom: 0.3, push: 0.2, pull: 0, shake: 0 }, sound: { effects: 0.5, music: true } },

@@ -1,6 +1,8 @@
 import { Select } from './Select.tsx';
 import { cap, clock, find, label, type Clip, type Element, type Model, type Panel, footageOf } from './api.ts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ZOOM } from '../core/framing.ts';
+import type { FrameEdit } from './useFraming.ts';
 import { clipName } from './plain.ts';
 import { Colour, toHex } from './Colour.tsx';
 import { BrandFields } from './BrandFields.tsx';
@@ -13,6 +15,53 @@ interface Props {
   onStyle(id: string, style: Record<string, string>): void; onText(id: string, text: string): void;
   onTiming(panel: Panel, clip: Clip): void; onRemove(id: string): void; onSelect(id: string): void; onClear(): void;
   onFootage(panel: Panel, ...slots: string[]): void; onBrand(panel: Panel, change: Record<string, string>): void; onMedia(panel: Panel, id: string, change: { trim?: number; sound?: boolean }): void;
+  /** The selected footage's framing, shared with the canvas. */
+  frame?: FrameEdit | null;
+  /** Looks for the speaker's face in a shot: a point of its picture, or null. */
+  onFindFace?(id: string): Promise<{ x: number; y: number } | null>;
+}
+
+const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+const pct = (v: number) => String(Math.round(v * 1000) / 10);
+
+/** Framing typed in: the canvas does the same by hand (see Stage). */
+function FramingControls({ frame, clip, onFindFace }: { frame: FrameEdit | null | undefined; clip: Clip; onFindFace?(id: string): Promise<{ x: number; y: number } | null> }) {
+  const [finding, setFinding] = useState<string>('');
+  if (!frame || frame.id !== clip.id) return <><h4>Framing</h4><p className="frame-note">Loading the picture…</p></>;
+  const { value: v, slot, commit } = frame;
+  const zoom = Math.round(frame.zoom * 100) / 100;
+  // Position is where the middle of the picture is, from the middle of the slot, in px of the video.
+  const across = Math.round(v.picture.left + v.picture.width / 2 - (slot.left + slot.width / 2));
+  const down = Math.round(v.picture.top + v.picture.height / 2 - (slot.top + slot.height / 2));
+  const at = (x: number, y: number) => commit({ ...v, picture: { ...v.picture, left: slot.left + slot.width / 2 + x - v.picture.width / 2, top: slot.top + slot.height / 2 + y - v.picture.height / 2 } });
+  const moving = clip.move && clip.move !== 'static';
+  const find = async () => {
+    if (!onFindFace) return;
+    setFinding('Looking for the face…');
+    try { const point = await onFindFace(clip.id); setFinding(point ? '' : 'No face found in this shot.'); if (point) commit(frame.aimAt(point)); }
+    catch (e) { setFinding(e instanceof Error ? e.message : String(e)); }
+  };
+  return <>
+    <h4>Framing</h4>
+    <p className="frame-note">On the video: drag to move it, drag a corner or scroll to zoom. What is inside the frame is what shows. The dot is where zooms and camera moves aim: put it on the face.{moving ? ' This shot has a camera move, which zooms toward the dot.' : ''}</p>
+    <div className="segmented" role="group" aria-label="Framing presets">
+      <button className={Math.abs(frame.zoom - 1) < 0.005 ? 'on' : ''} onClick={() => commit(frame.filled())}>Fill</button>
+      <button onClick={() => commit(frame.fitted())}>Fit</button>
+      <button className={Math.abs(frame.zoom - 1.25) < 0.005 ? 'on' : ''} onClick={() => commit(frame.zoomTo(1.25))}>Closer</button>
+      <button className={Math.abs(frame.zoom - 1.5) < 0.005 ? 'on' : ''} onClick={() => commit(frame.zoomTo(1.5))}>Detail</button>
+    </div>
+    <Slider key={`zoom${clip.id}${zoom}`} title="Zoom" min={ZOOM.least} max={ZOOM.most} step={0.01} value={zoom} onMove={(z) => frame.preview(frame.zoomTo(z))} onDone={(z) => commit(frame.zoomTo(z))} />
+    <div className="pairs">
+      <Field name="X" unit="px" value={String(across)} onCommit={(x) => at(+x || 0, down)} />
+      <Field name="Y" unit="px" value={String(down)} onCommit={(y) => at(across, +y || 0)} />
+    </div>
+    {frame.siblings.length > 1 && <label className="check"><input type="checkbox" checked={frame.all} onChange={(e) => frame.setAll(e.target.checked)} />Apply to all {frame.siblings.length} shots from this footage</label>}
+    <div className="actions">
+      {onFindFace && <button className="pill" onClick={() => void find()} disabled={finding === 'Looking for the face…'}>Find the face</button>}
+      <button className="pill" onClick={() => commit(frame.reset())}>Reset framing</button>
+    </div>
+    {finding && <p className="frame-note" role="status">{finding}</p>}
+  </>;
 }
 const FONTS = ['', '-apple-system', 'Helvetica Neue', 'Arial Black', 'Avenir Next', 'Futura', 'Gill Sans', 'Georgia', 'Times New Roman', 'Menlo', 'Impact'];
 const WEIGHTS = ['', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
@@ -129,8 +178,7 @@ function ClipPanel({ clip, panel, ...props }: Props & { clip: Clip; panel: Panel
     {media && <section>
       <h3>Footage</h3>
       <p>{media.src.replace('assets/', '')}</p>
-      <h4>Framing</h4>
-      <div className="segmented" role="group" aria-label="Framing">{([['1', 'As filmed'], ['1.25', 'Closer'], ['1.5', 'Detail']] as const).map(([v, name]) => <button key={v} data-framing={v} className={media.scale === v ? 'on' : ''} onClick={() => props.onStyle(clip.id, { scale: v === '1' ? '' : v })}>{name}</button>)}</div>
+      <FramingControls key={clip.id} frame={props.frame} clip={clip} onFindFace={props.onFindFace} />
       {media.kind === 'video' && <>
         <div className="pairs"><Field name="Start at" unit="s" step={0.1} value={String(media.trim)} onCommit={(v) => props.onMedia(panel, clip.id, { trim: Math.max(0, +v || 0) })} /></div>
         <label className="check"><input type="checkbox" checked={media.sound} onChange={(e) => props.onMedia(panel, clip.id, { sound: e.target.checked })} />Play this clip's sound</label>

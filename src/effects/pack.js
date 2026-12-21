@@ -284,6 +284,9 @@
       'tr-whip': camera((g, e, q, p) => mirror(g, e, e.base, { x: (q < 0.5 ? -q : 1 - q) * e.W * 2, s: 1 + 0.1 * Math.sin(Math.PI * p) })),
       'tr-zoom-in': camera((g, e, q) => mirror(g, e, e.base, { s: q < 0.5 ? 1 + q * 3.4 : 0.42 + (q - 0.5) * 1.16 })),
       'tr-zoom-out': camera((g, e, q) => mirror(g, e, e.base, { s: q < 0.5 ? 1 - q * 1.2 : 1 + (1 - q) * 2.6 })),
+      // The gentle pair for clips: an eased drift and an eased dip, with no whip, no dive and no spin.
+      'tr-glide': move(10, (g, e, p) => { const q = p * p * (3 - 2 * p), k = Math.sin(Math.PI * p); mirror(g, e, e.base, { x: (q < 0.5 ? -q : 1 - q) * e.W * 0.5, s: 1 + 0.03 * k }); }),
+      'tr-dissolve': move(8, (g, e, p) => { const k = Math.sin(Math.PI * p) ** 2; mirror(g, e, e.base, { s: 1 + 0.035 * k }); g.fillStyle = `rgba(8,8,10,${0.42 * k})`; g.fillRect(0, 0, e.W, 1280); }),
       'tr-spin': camera((g, e, q) => mirror(g, e, e.base, q < 0.5 ? { r: q * 2.4, s: 1 + q * 0.5 } : { r: (q - 1) * 2.4, s: 1 + (1 - q) * 0.5 })),
       'tr-roll': camera((g, e, q) => mirror(g, e, e.base, { y: (q < 0.5 ? -q : 1 - q) * 2560, s: 1.08 })),
       'tr-flash'(g, e) {

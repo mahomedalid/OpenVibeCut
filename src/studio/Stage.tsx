@@ -4,6 +4,8 @@ import type { Effect } from '../effects/catalogue.ts';
 import { EffectOverlay } from './EffectOverlay.tsx';
 import { KeepMarker } from './KeepMarker.tsx';
 import type { Profile, Still } from './effectsLab.ts';
+import type { FrameEdit } from './useFraming.ts';
+import { snap as snapTo, zoomAbout, zoomOf, ZOOM, type Framing } from '../core/framing.ts';
 
 interface Player { play(): void; pause(): void; seek(t: number): void; renderSeek?(t: number): void; getTime?(): number }
 type Frame = HTMLIFrameElement & { contentWindow: Window & { __player?: Player; __renderReady?: boolean } };
@@ -21,6 +23,8 @@ export interface StageHandle {
   recolour(id: string, colour: string | null): void;
   has(id: string): boolean;
   look(id: string): Look | undefined;
+  /** A piece of footage's own shape, width over height, once its picture has loaded. */
+  aspect(id: string): number | undefined;
 }
 export interface Look { color: string; background: string; image: string; size: number; align: string }
 interface Props {
@@ -31,8 +35,11 @@ interface Props {
   keep?: { boxes: number[][]; onBox(box: number[]): void; onDone(): void } | null;
   /** The effect being chosen from the "/" menu, playing over the video. */
   effect?: { spec: Effect; still: Still | null; profile: Profile | null; photo: HTMLImageElement | null; point: number[] | null; colour?: string | null; onPoint(point: number[]): void } | null;
+  /** The selected footage's framing: drawn on the canvas with handles to move, zoom and aim it. */
+  framing?: FrameEdit | null;
   onSelect(id: string | null): void; onStyle(id: string, style: Record<string, string>): void; onEditText(): void;
 }
+interface FrameDrag { mode: 'move' | 'corner' | 'anchor'; x: number; y: number; start: Framing; next?: Framing }
 interface Box { x: number; y: number; w: number; h: number }
 interface Drag { mode: 'move' | 'scale' | 'rotate'; id: string; x: number; y: number; start: { tx: number; ty: number; scale: number; rotate: number }; ratio: { x: number; y: number }; box: Box; next?: Record<string, string> }
 
@@ -50,6 +57,10 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
   const [size, setSize] = useState({ w: 800, h: 450 });
   const [, setTick] = useState(0);
   const drag = useRef<Drag | null>(null);
+  const frameDrag = useRef<FrameDrag | null>(null);
+  const framing = props.framing && !props.playing ? props.framing : null;
+  const framingRef = useRef(framing);
+  framingRef.current = framing;
   const [snap, setSnap] = useState<{ x?: number; y?: number }>({});
 
   const frame = () => frames[frontRef.current].current!;
@@ -107,6 +118,12 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
       seek(timeRef.current);
     },
     has: (id) => !!doc()?.getElementById(id),
+    aspect: (id) => {
+      // The element lives in the preview's own document, so it is told apart by its tag, not by instanceof.
+      const media = doc()?.getElementById(id);
+      const [w, h] = media?.tagName === 'VIDEO' ? [(media as HTMLVideoElement).videoWidth, (media as HTMLVideoElement).videoHeight] : media?.tagName === 'IMG' ? [(media as HTMLImageElement).naturalWidth, (media as HTMLImageElement).naturalHeight] : [0, 0];
+      return w > 0 && h > 0 ? w / h : undefined;
+    },
     look: (id) => {
       const element = doc()?.getElementById(id);
       if (!element) return undefined;
@@ -138,6 +155,8 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
   const k = Math.max(0.05, Math.min((size.w - 28 - (columns - 1) * 14) / columns / view.w, (size.h - 28) / view.h));
   const screen = { width: view.w * k, height: view.h * k };
   const inner = { transform: `scale(${k}) translate(${-view.x}px, ${-view.y}px)`, width: model.width, height: model.height };
+  const kRef = useRef(k), viewRef = useRef(view);
+  kRef.current = k; viewRef.current = view;
 
   function boxOf(id: string): Box | null {
     const element = doc()?.getElementById(id);
@@ -154,6 +173,85 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
     return { x: (e.clientX - r.left) / k + view.x, y: (e.clientY - r.top) / k + view.y };
   };
 
+  /** Where the footage's own coordinates start, in the frame: its slot's numbers are measured from there. */
+  function originOf(id: string) {
+    const element = doc()?.getElementById(id);
+    const parent = element?.offsetParent as HTMLElement | null | undefined;
+    if (!element) return null;
+    if (!parent) return { x: 0, y: 0 };
+    const r = parent.getBoundingClientRect();
+    return { x: r.left + parent.clientLeft, y: r.top + parent.clientTop };
+  }
+
+  function beginFrame(e: React.PointerEvent, mode: FrameDrag['mode']) {
+    const f = framingRef.current;
+    if (!f) return;
+    e.stopPropagation();
+    e.currentTarget.closest('.screen')!.setPointerCapture(e.pointerId);
+    const p = point(e);
+    frameDrag.current = { mode, x: p.x, y: p.y, start: f.value };
+  }
+
+  function moveFrame(e: React.PointerEvent) {
+    const d = frameDrag.current, f = framingRef.current, o = f && originOf(f.id);
+    if (!d || !f || !o) return;
+    const p = point(e), dx = p.x - d.x, dy = p.y - d.y;
+    if (!d.next && Math.hypot(dx, dy) * k < 3) return;
+    const { picture } = d.start, slot = f.slot;
+    // The pointer in the slot's own coordinates.
+    const at = { x: p.x - o.x, y: p.y - o.y };
+    let next: Framing = d.start, lines: { x?: number; y?: number } = {};
+    if (d.mode === 'move') {
+      let mx = dx, my = dy;
+      if (e.shiftKey) Math.abs(mx) > Math.abs(my) ? (my = 0) : (mx = 0);
+      const moved = { ...picture, left: picture.left + mx, top: picture.top + my };
+      const snapped = e.altKey ? { picture: moved, lines: {} } : snapTo(moved, slot, 8 / k);
+      next = { ...d.start, picture: snapped.picture };
+      lines = { x: snapped.lines.x === undefined ? undefined : snapped.lines.x + o.x, y: snapped.lines.y === undefined ? undefined : snapped.lines.y + o.y };
+    } else if (d.mode === 'corner') {
+      // Corners zoom about the middle of the picture, keeping its shape.
+      const cx = picture.left + picture.width / 2, cy = picture.top + picture.height / 2;
+      const factor = Math.hypot(at.x - cx, at.y - cy) / Math.max(1, Math.hypot(d.x - o.x - cx, d.y - o.y - cy));
+      const zoom = Math.min(ZOOM.most, Math.max(ZOOM.least, zoomOf(picture, slot, f.aspect) * factor));
+      next = { ...d.start, picture: zoomAbout(picture, zoom, slot, f.aspect, { x: cx, y: cy }) };
+    } else if (d.mode === 'anchor') {
+      const clamp01 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+      next = { ...d.start, anchor: { x: clamp01((at.x - picture.left) / picture.width), y: clamp01((at.y - picture.top) / picture.height) } };
+    }
+    d.next = next;
+    setSnap(lines);
+    f.preview(next);
+  }
+
+  function endFrame() {
+    const d = frameDrag.current;
+    frameDrag.current = null;
+    setSnap({});
+    if (d?.next) framingRef.current?.commit(d.next);
+  }
+
+  // Scrolling over the selected footage zooms it about the pointer; it is saved once the wheel rests.
+  useEffect(() => {
+    const element = area.current;
+    if (!element) return;
+    let rest: ReturnType<typeof setTimeout> | undefined, pending: Framing | undefined;
+    const wheel = (e: WheelEvent) => {
+      const f = framingRef.current, o = f && originOf(f.id), on = element.querySelector('.screen:last-child')?.getBoundingClientRect();
+      if (!f || !o || !on || !(e.target as HTMLElement).closest('.screen')) return;
+      e.preventDefault();
+      const kk = kRef.current, v = viewRef.current;
+      const at = { x: (e.clientX - on.left) / kk + v.x - o.x, y: (e.clientY - on.top) / kk + v.y - o.y };
+      const base = pending ?? f.value;
+      const zoom = zoomOf(base.picture, f.slot, f.aspect) * Math.exp(-e.deltaY * 0.0015);
+      pending = { ...base, picture: zoomAbout(base.picture, zoom, f.slot, f.aspect, at) };
+      f.preview(pending);
+      clearTimeout(rest);
+      rest = setTimeout(() => { if (pending) framingRef.current?.commit(pending); pending = undefined; }, 350);
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => { element.removeEventListener('wheel', wheel); clearTimeout(rest); };
+  }, []);
+
   function hits(x: number, y: number) {
     const d = doc();
     if (!d) return [];
@@ -166,7 +264,10 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
       const style = d.defaultView!.getComputedStyle(element);
       if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) < 0.05) continue;
       const r = element.getBoundingClientRect();
-      const q = d.getElementById(`${panel.name}-q`)!.getBoundingClientRect();
+      // Captions live in #caps; a panel without its container on the page is not shown, so nothing in it is hit.
+      const root = d.getElementById(panel.name === 'captions' ? 'caps' : `${panel.name}-q`) ?? d.getElementById(`${panel.name}-q`);
+      if (!root) continue;
+      const q = root.getBoundingClientRect();
       if (x < r.left || x > r.right || y < r.top || y > r.bottom || x < q.left || x > q.right || y < q.top || y > q.bottom) continue;
       ids.push(e.id);
     }
@@ -193,6 +294,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
   }
 
   function move(e: React.PointerEvent) {
+    if (frameDrag.current) return moveFrame(e);
     const d = drag.current;
     if (!d) return;
     const p = point(e);
@@ -203,7 +305,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
       if (Math.hypot(dx, dy) * k < 3 && !d.next) return;
       if (e.shiftKey) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0);
       const panel = find(model, d.id)!.panel;
-      const q = doc()!.getElementById(`${panel.name}-q`)!.getBoundingClientRect();
+      const q = (doc()!.getElementById(panel.name === 'captions' ? 'caps' : `${panel.name}-q`) ?? doc()!.getElementById(`${panel.name}-q`) ?? doc()!.body).getBoundingClientRect();
       const guide: { x?: number; y?: number } = {};
       if (!e.altKey) {
         const centreX = q.left + q.width / 2, centreY = q.top + q.height / 2;
@@ -225,6 +327,7 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
   }
 
   function end() {
+    if (frameDrag.current) return endFrame();
     const d = drag.current;
     drag.current = null;
     setSnap({});
@@ -235,12 +338,41 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
     const p = point(e);
     const found = hits(p.x, p.y);
     if (e.metaKey && selected) return props.onSelect(found[(found.indexOf(selected) + 1) % Math.max(1, found.length)] ?? null);
+    // Footage is not a layout element, so a press inside its slot is taken as on it, unless an item sits on top.
+    const f = framing, o = f && originOf(f.id);
+    if (f && o && !e.metaKey) {
+      const x = p.x - o.x, y = p.y - o.y, s = f.slot;
+      // Layers as big as the shot (a caption track, an effect over the frame) do not count as on top of it.
+      const small = (id: string) => { const r = doc()!.getElementById(id)!.getBoundingClientRect(); return r.width * r.height < s.width * s.height * 0.5; };
+      const onTop = found.find((id) => id !== f.clip.footage?.slot && small(id));
+      if (x >= s.left && x <= s.left + s.width && y >= s.top && y <= s.top + s.height && !onTop) return beginFrame(e, 'move');
+    }
     const id = selected && found.includes(selected) ? selected : found[0] ?? null;
     props.onSelect(id);
+    if (id && framing && id === framing.id) return beginFrame(e, 'move');
     if (id) begin(e, 'move', id);
   }
 
-  const box = selected && !props.playing ? boxOf(selected) : null;
+  const box = selected && !props.playing && !framing ? boxOf(selected) : null;
+  const origin = framing ? originOf(framing.id) : null;
+  // The framing in screen pixels, over the player.
+  const onScreen = (x: number, y: number) => ({ x: (origin!.x + x - view.x) * k, y: (origin!.y + y - view.y) * k });
+  const tool = framing && origin ? (() => {
+    const { picture: p, anchor: a } = framing.value;
+    const pic = onScreen(p.left, p.top), dot = onScreen(p.left + a.x * p.width, p.top + a.y * p.height);
+    // Corners past the edge of the view are pinned to it, so a zoomed-in picture can still be grabbed.
+    const shown = area.current?.getBoundingClientRect(), own = area.current?.querySelector('.screen:last-child')?.getBoundingClientRect();
+    const pin = (x: number, y: number) => !shown || !own ? { x, y } : {
+      x: Math.min(shown.right - own.left - 10, Math.max(shown.left - own.left + 10, x)),
+      y: Math.min(shown.bottom - own.top - 10, Math.max(shown.top - own.top + 10, y)),
+    };
+    const w = p.width * k, h = p.height * k;
+    return {
+      corners: { nw: pin(pic.x, pic.y), ne: pin(pic.x + w, pic.y), sw: pin(pic.x, pic.y + h), se: pin(pic.x + w, pic.y + h) },
+      picture: { left: pic.x, top: pic.y, width: w, height: h },
+      dot,
+    };
+  })() : null;
   const editable = !!find(model, selected)?.element;
   const live = props.live ?? null;
   const liveBox = live?.element ? boxOf(live.element) : null;
@@ -254,8 +386,8 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
           <span className="tag">reference</span>
         </div>
       )}
-      <div className="screen" style={screen} onPointerDown={down} onPointerMove={move} onPointerUp={end} onDoubleClick={props.onEditText}>
-        {frames.map((f, i) => <iframe key={i} ref={f} title={`composition ${i}`} style={{ ...inner, opacity: i === front ? 1 : 0 }} />)}
+      <div className={`screen${tool ? ' framing' : ''}`} style={screen} onPointerDown={down} onPointerMove={move} onPointerUp={end} onDoubleClick={props.onEditText}>
+        {frames.map((f, i) => <iframe key={i} ref={f} title={`composition ${i}`} style={{ ...inner, opacity: i === front ? 1 : 0, ...(tool && { clipPath: `inset(${view.y}px ${model.width - view.x - view.w}px ${model.height - view.y - view.h}px ${view.x}px)` }) }} />)}
         {(props.compare === 'over' || props.compare === 'diff') && <video ref={video} key={props.model.reference} src={`${BASE}/reference.mp4?v=${encodeURIComponent(props.model.reference)}`} muted playsInline style={{ ...inner, opacity: props.compare === 'diff' ? 1 : props.opacity, zIndex: 2, ...(props.compare === 'diff' ? { mixBlendMode: 'difference' as const } : {}) }} />}
         {props.effect && !props.playing && <EffectOverlay key={props.effect.spec.id} {...props.effect} frame={() => [...(doc()?.querySelectorAll<HTMLVideoElement>('#cut-q video.clip') ?? [])].find((v) => v.ownerDocument.defaultView!.getComputedStyle(v).visibility !== 'hidden') ?? null} />}
         {props.keep && !props.playing && <KeepMarker {...props.keep} />}
@@ -272,6 +404,12 @@ export const Stage = forwardRef<StageHandle, Props>(function Stage(props, ref) {
               </>}
             </div>
           )}
+          {tool && <div className="frame-tool">
+            <div className="frame-tool__picture" style={tool.picture} />
+            {(['nw', 'ne', 'sw', 'se'] as const).map((c) => <b key={c} className={`frame-tool__corner ${c}`} style={{ left: tool.corners[c].x, top: tool.corners[c].y }} title="Drag to zoom" onPointerDown={(e) => beginFrame(e, 'corner')} />)}
+            <b className="frame-tool__anchor" style={{ left: tool.dot.x, top: tool.dot.y }} title="Where zooms and camera moves aim: put it on the face" onPointerDown={(e) => beginFrame(e, 'anchor')} />
+            <span className="tag">{Math.round(framing!.zoom * 100)}%</span>
+          </div>}
           {flashing.map(([id, b]) => (
             <div key={id} className="agent-box" style={{ left: b!.x, top: b!.y, width: b!.w, height: b!.h }}><span className="tag">agent edited {id}</span></div>
           ))}

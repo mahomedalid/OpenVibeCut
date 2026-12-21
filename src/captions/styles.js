@@ -4,7 +4,7 @@
   // A font is [family stack, weight, italic]. A paid family comes first and is used when it is installed.
   const FONTS = {
     cond: ['Anton', 400], cond2i: ['Anton', 400], tall: ['Anton', 400],
-    sans400: ['"Inter Variable"', 400], sans500: ['"Inter Variable"', 500], sans600: ['"Inter Variable"', 600], sans700: ['"Inter Variable"', 700], sans800: ['"Inter Variable"', 800], sans900: ['"Inter Variable"', 900],
+    sans400: ['"Inter Variable"', 400], sans500: ['"Inter Variable"', 500], sans600: ['"Inter Variable"', 600], sans700: ['"Inter Variable"', 700], sans800: ['"Inter Variable"', 800], sans900: ['"Inter Variable"', 900], sans900i: ['"Inter Variable"', 900, true],
     geo300: ['Montserrat', 300], geo800: ['Montserrat', 800], geo900i: ['Montserrat', 900, true],
     round800: ['Poppins', 800], round800i: ['Poppins', 800, true],
     select: ['Onest', 700], neo400: ['Outfit', 400], neo600: ['Outfit', 600], neo700: ['Outfit', 700],
@@ -13,7 +13,7 @@
     script: ['"Playlist Script", Playlist, Damion', 400], horror: ['Aftersick, "Aftersick DEMO", "Permanent Marker"', 400], fat: ['Knewave', 400],
     ivy: ['"IvyPresto Display", "Ivy Presto Display", "Instrument Serif"', 400, true], switzer: ['Switzer, "Inter Variable"', 500],
     shadows: ['"Shadows Into Light"', 400], tempting: ['Tempting, Damion', 400], mea: ['"Mea Culpa"', 400],
-    druk: ['"Druk Wide Bold", "Druk Wide", "Druk Wide Trial", Anton', 700], helvetica: ['"Helvetica Neue", Helvetica, Arial', 400], helveticaBold: ['"Helvetica Neue", Helvetica, Arial', 700],
+    druk: ['"Druk Wide Bold", "Druk Wide", "Druk Wide Trial", Anton', 700], helvetica: ['"Helvetica Neue", Helvetica, Arial', 400], helveticaMedium: ['"Helvetica Neue", Helvetica, Arial', 500], helveticaBold: ['"Helvetica Neue", Helvetica, Arial', 700],
   };
   const STYLES = /*styles*/[
     {"id":"ice-signature","name":"Ice signature","lines":[{"font":"cond","x":299.2,"y":199.5,"w":367.5,"h":93.5,"sample":"WANT THIS","fill":{"h":["#00b2f4","#00b2f4","#a8e6ff","#00b2f4"]},"rim":1,"in":"vslide","k":0.875},{"font":"pen","x":309.8,"y":233.1,"w":378.0,"h":42.9,"sample":"Smooth Captions?","fill":"#ffffff","shade":"#3a0008","d":0.1,"in":"track","k":1.043}]},
@@ -23,6 +23,11 @@
     {"id":"select-box","name":"Text select","lines":[{"font":"select","x":299.8,"y":204.3,"w":362.2,"h":72.5,"sample":"Highlight","fill":"#ffffff","ls":-0.045,"in":"type","k":0.958}],"box":{"kind":"select","at":[111,117,378,100],"colour":"#0018ee","handle":"#00c4ff"}},
     {"id":"red-alert","name":"Red alert","lines":[{"font":"cond","x":299.4,"y":166.5,"w":378.0,"h":80.9,"sample":"DON'T LOSE","fill":{"h":["#d60f17","#ee4a4e","#d60f17"]},"skew":0.2,"rim":1,"glow":["#ff2a2a",14],"in":"fromLeft","k":0.994},{"font":"cond","x":298.3,"y":253.7,"w":350.7,"h":79.8,"sample":"THIS VIDEO","fill":"#ffffff","glow":["#ffffff",16],"in":"fromRight","k":0.976}]},
     {"id":"green-grow","name":"Green grow","lines":[{"font":"geo300","x":299.5,"y":128.7,"w":214.2,"h":23.1,"sample":"GROW YOUR","fill":"#ffffff","in":"arc","k":0.989},{"font":"cond","x":298.4,"y":227.4,"w":365.4,"h":91.4,"sample":"BUSINESS","fill":{"v":["#22ff00","#22e800","#0a7a00"]},"skew":0.2,"rim":1,"shine":1,"in":"spread","k":0.998}]},
+    {"id":"neon-serif","name":"Neon serif","voice":1,"lines":[{"font":"sans500","x":300,"y":146,"h":17,"sample":"I think the most","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"start","ax":0.1,"in":"wordRise"},{"font":"serif","x":300,"y":200,"h":50,"sample":"powerful","fill":{"v":["#eef79a","#d8fc44","#aefc1c"]},"bold":2.2,"glow":["#9cff1a",11],"in":"focus"},{"font":"sans500","x":300,"y":222,"h":15,"sample":"Purpose","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"end","ax":-0.12,"in":"wordRise"}],"own":true},
+    {"id":"neon-select","name":"Neon serif, selected","voice":1,"box":{"kind":"selection","colour":"rgba(156,255,90,.55)","handle":"#ffffff"},"lines":[{"font":"sans500","x":300,"y":146,"h":17,"sample":"I think the most","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"start","ax":0.1,"in":"wordRise"},{"font":"serif","x":300,"y":200,"h":50,"sample":"powerful","fill":{"v":["#eef79a","#d8fc44","#aefc1c"]},"bold":2.2,"glow":["#9cff1a",11],"in":"focus"},{"font":"sans500","x":300,"y":222,"h":15,"sample":"Purpose","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"end","ax":-0.12,"in":"wordRise"}],"own":true},
+    {"id":"neon-number","name":"Neon number","voice":1,"lines":[{"font":"sans500","x":300,"y":150,"h":17,"sample":"and it can get","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","in":"wordRise"},{"font":"sans900i","x":300,"y":200,"h":40,"sample":"$10,000","fill":{"v":["#eef79a","#d8fc44","#aefc1c"]},"ls":-0.03,"glow":["#9cff1a",12],"count":1,"in":"focus"},{"font":"sans500","x":300,"y":226,"h":16,"sample":"for millions of people","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","in":"wordRise"}],"own":true},
+    {"id":"lime-glow","name":"Lime glow","voice":1,"lines":[{"font":"geo800","x":300,"y":150,"h":22,"sample":"If the","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"start","ax":0.14,"in":"wordRise"},{"font":"geo800","x":300,"y":206,"h":60,"sample":"Prospects","fill":{"v":["#f3ff9c","#e0fd55","#c8f02c"]},"ls":-0.05,"glow":["#c8ff24",12],"in":"focus"},{"font":"geo800","x":300,"y":243,"h":22,"sample":"meet you","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"end","ax":-0.08,"in":"wordRise"}],"own":true},
+    {"id":"lime-glow-fill","name":"Lime glow fill","voice":1,"lines":[{"font":"geo800","x":300,"y":150,"h":22,"sample":"even if","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"start","ax":0.14,"in":"wordRise"},{"font":"geo800","x":300,"y":206,"h":60,"sample":"You record","fill":{"v":["#f3ff9c","#e0fd55","#c8f02c"]},"ls":-0.05,"glow":["#c8ff24",12],"karaoke":"rgba(255,255,255,.9)","in":"focus"},{"font":"geo800","x":300,"y":243,"h":22,"sample":"you are unsure","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"end","ax":-0.08,"in":"wordRise"}],"own":true},
     {"id":"drag-orange","name":"Orange doodle","lines":[{"font":"geo800","x":298.5,"y":135.0,"w":260.4,"h":50.4,"sample":"Simply","fill":"#ffffff","in":"tumble","k":0.944},{"font":"marker","x":298.5,"y":206.4,"w":417.9,"h":63.3,"sample":"Drag & Drop","fill":{"h":["#ff9500","#ffb74a","#ff9500"]},"d":0.1,"rim":1,"in":"tumble","k":0.938},{"font":"geo800","x":354.7,"y":254.7,"w":169.1,"h":35.7,"sample":"Presets","fill":"#ffffff","d":0.2,"in":"tumble","k":0.83}]},
     {"id":"super-smooth","name":"Super smooth","lines":[{"font":"sans900","x":300.8,"y":181.9,"w":376.9,"h":87.2,"sample":"Super","fill":"#ffffff","ls":-0.03,"in":"drop","k":1.118},{"font":"serif","x":301.4,"y":241.7,"w":346.5,"h":77.7,"sample":"Smooth","fill":"#00cfff","bold":3.4,"shade":"#000000","in":"drop","k":1.207}]},
     {"id":"hook-red","name":"Hook","lines":[{"font":"cond","x":300.4,"y":188.2,"w":390.6,"h":71.4,"sample":"HOOK ANYONE","fill":{"v":["#ff1010","#ee0a0a","#4a0000"]},"skew":0.2,"rim":1,"in":"vslide","k":0.948},{"font":"tall","x":300.9,"y":226.0,"w":408.5,"h":32.6,"sample":"JUST LIKE THAT","fill":"#ffffff","spread":1,"d":0.3,"in":"fade"}]},
@@ -69,6 +74,7 @@
 
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const out = (p) => 1 - (1 - p) ** 3;
+  const expo = (p) => (p >= 1 ? 1 : 1 - 2 ** (-10 * p));
   const bounced = (p) => 1 - Math.abs(Math.cos(p * Math.PI * 2.5)) * (1 - p) ** 2;
   const back = (p) => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
   const font = (key, size) => { const [family, weight, italic] = FONTS[key]; return `${italic ? 'italic ' : ''}${weight} ${size}px ${family}`; };
@@ -138,6 +144,8 @@
   // How a whole line arrives.
   const WHOLE = {
     fade: { dur: 0.3, at: (p) => ({ a: p, blur: 9 * (1 - p), s: 0.96 + 0.04 * p }) },
+    // Comes into focus from a little large: blur to sharp, on an expo curve.
+    focus: { dur: 0.42, at: (p) => ({ a: clamp(p * 2.4), blur: 14 * (1 - expo(p)), s: 1.1 - 0.1 * expo(p) }) },
     vslide: { dur: 0.34, at: (p) => ({ y: -170 * (1 - back(p)), a: clamp(p * 2.5), smear: 60 * (1 - p) }) },
     streak: { dur: 0.34, at: (p) => ({ x: -90 * (1 - out(p)), a: p, drag: 70 * (1 - p) }) },
     fromLeft: { dur: 0.3, at: (p) => ({ x: -420 * (1 - out(p)), a: clamp(p * 3) }) },
@@ -151,7 +159,17 @@
     swing: { dur: 0.55, at: (p) => ({ x: 150 * (1 - out(p)), y: 46 * (1 - out(p)), r: 0.35 * (1 - back(p)), s: 0.2 + 0.8 * out(p), a: clamp(p * 4) }) },
   };
 
-  function drawLine(g, line, text, t) {
+  /** A number said climbs to its value over 0.9 s, with the grouping it was written with (10,000 or 1,00,00,000). */
+  function counted(text, t) {
+    const m = /^(\D*)(\d[\d,]*)(.*)$/.exec(text);
+    if (!m) return text;
+    const target = Number(m[2].replace(/,/g, '')), p = clamp(t / 0.9), now = Math.round(target * (p >= 1 ? 1 : 1 - 2 ** (-10 * p)));
+    const grouped = !m[2].includes(',') ? String(now) : now.toLocaleString(/\d,\d\d,/.test(m[2]) ? 'en-IN' : 'en-US');
+    return m[1] + grouped + m[3];
+  }
+
+  function drawLine(g, line, text, t, said) {
+    if (line.count) text = counted(text, t);
     const { size, sx, width, h } = fit(g, line, text);
     const left = -width / 2;
     g.textAlign = 'left';
@@ -173,9 +191,11 @@
     const letters = LETTER[line.in];
     // Letters arrive one at a time, or whole words do.
     const chars = letters?.by === 'word' ? text.split(/(?<= )/) : [...text];
-    if (letters && t < letters.each * chars.length + letters.dur) {
+    // With the voice heard, each word arrives as it is said.
+    const startOf = (i) => (said && letters?.by === 'word' && said[i] !== undefined ? said[i] : i * (letters?.each || 0));
+    if (letters && t < startOf(chars.length - 1) + letters.dur) {
       chars.forEach((c, i) => {
-        const p = clamp((t - i * letters.each) / letters.dur);
+        const p = clamp((t - startOf(i)) / letters.dur);
         if (!p) return;
         const m = letters.at(p, i, chars.length);
         const at = g.measureText(chars.slice(0, i).join('')).width * sx, own = g.measureText(c).width * sx;
@@ -194,7 +214,18 @@
     g.save();
     g.translate(left, 0);
     g.scale(sx, 1);
-    ink(g, line, text, 0, 0, width / sx, h);
+    if (line.karaoke) {
+      // Karaoke: the letters are light until said, then fill with the line's colour, letter by letter.
+      const words = text.split(/(?<= )/), times = said ?? words.map((_, i) => i * 0.3);
+      let upto = 0;
+      words.forEach((word, i) => {
+        const span = Math.max(0.12, Math.min(0.5, (times[i + 1] ?? times[i] + 0.4) - times[i]));
+        const p = clamp((t - times[i]) / span);
+        if (p > 0) upto = g.measureText(words.slice(0, i).join('')).width + g.measureText(word).width * (p < 1 ? Math.round(word.length * p) / word.length : 1);
+      });
+      ink(g, { ...line, fill: line.karaoke, glow: null }, text, 0, 0, width / sx, h);
+      if (upto > 0) { g.beginPath(); g.rect(-20, -h * 2, upto + (upto >= g.measureText(text).width - 1 ? 40 : 0), h * 3); g.clip(); ink(g, line, text, 0, 0, width / sx, h); }
+    } else ink(g, line, text, 0, 0, width / sx, h);
     g.restore();
     if (line.shine) shine(g, line, text, t, left, width, sx, h, size);
   }
@@ -251,9 +282,9 @@
     flow('modern', 'Modern', { font: 'sans700', size: 0.76, shade: 'rgba(0,0,0,.75)', in: 'none' }),
     flow('modern-card', 'White card', { font: 'sans700', size: 0.68, fill: '#111111', panel: 'rgba(255,255,255,.96)', accent: '#b4492a', in: 'none' }),
     // Quiet words that swap; only a word the editor marks turns into a large italic.
-    flow('style-1', 'Style 1', { font: 'sans600', size: 0.68, ls: -0.02, shade: 'rgba(0,0,0,.55)', mode: 'key', key: 'playfair', keyScale: 1.75, only: true, accent: WHITE, in: 'none' }),
-    flow('style-2', 'Style 2', { font: 'sans600', size: 0.7, ls: -0.045, shade: 'rgba(0,0,0,.6)', mode: 'key', key: 'sans900', keyScale: 1.45, only: true, accent: WHITE, in: 'none' }),
-    flow('style-3', 'Style 3', { font: 'narrow', size: 0.62, ls: -0.02, shade: 'rgba(0,0,0,.75)', in: 'none' }),
+    flow('style-1', 'Midnight Talk', { font: 'sans600', size: 0.68, ls: -0.02, shade: 'rgba(0,0,0,.55)', mode: 'key', key: 'playfair', keyScale: 1.75, only: true, accent: WHITE, in: 'none' }),
+    flow('style-2', 'Soft Focus', { font: 'sans600', size: 0.7, ls: -0.045, shade: 'rgba(0,0,0,.6)', mode: 'key', key: 'sans900', keyScale: 1.45, only: true, accent: WHITE, in: 'none' }),
+    flow('style-3', 'Handwritten', { font: 'narrow', size: 0.62, ls: -0.02, shade: 'rgba(0,0,0,.75)', in: 'none' }),
     flow('highlight', 'Highlighted word', { shade: 'rgba(0,0,0,.75)', mode: 'colour' }),
     flow('box', 'Boxed', { font: 'sans600', size: 0.72, panel: 'rgba(0,0,0,.62)', in: 'none' }),
     flow('clean', 'Clean', { font: 'sans800', size: 0.86, shade: 'rgba(0,0,0,.7)' }),
@@ -267,6 +298,12 @@
     flow('fill', 'Colour fill', { font: 'geo800', size: 0.86, shade: 'rgba(0,0,0,.7)', mode: 'sweep', accent: '#ff5fa2' }),
     flow('typewriter', 'Typewriter', { font: 'neo600', size: 0.9, shade: 'rgba(0,0,0,.75)', mode: 'type', in: 'none' }),
     flow('subtitle', 'Subtitles', { font: 'helvetica', size: 0.62, shade: 'rgba(0,0,0,.95)', in: 'none' }),
+    // The short-form looks: Helvetica Neue Bold, two or three words, a soft shadow and no outline. The word being said lifts and takes a colour.
+    flow('neue', 'Karaoke', { font: 'helveticaBold', size: 0.96, ls: -0.03, shade: 'rgba(0,0,0,.8)', mode: 'colour', accent: '#ffe81a', pop: 1.08, dim: 1 }),
+    flow('neue-caps', 'Bold caps', { font: 'helveticaBold', size: 1, ls: -0.015, caps: true, shade: 'rgba(0,0,0,.8)', mode: 'colour', accent: '#35f08a', pop: 1.1, dim: 1 }),
+    flow('neue-pill', 'Pill', { font: 'helveticaBold', size: 0.9, ls: -0.03, shade: 'rgba(0,0,0,.5)', mode: 'box', accent: '#ff4a1c', pop: 1.05 }),
+    flow('neue-serif', 'Editorial', { font: 'helveticaMedium', size: 0.86, ls: -0.035, shade: 'rgba(0,0,0,.7)', mode: 'key', key: 'serif', keyScale: 1.42, accent: WHITE }),
+    flow('neue-word', 'One word', { font: 'helveticaBold', size: 1.5, ls: -0.04, caps: true, shade: 'rgba(0,0,0,.75)', mode: 'single', in: 'none' }),
   ];
 
   /** When each word starts, from the voice if it was heard, otherwise shared out by length. */
@@ -291,7 +328,7 @@
     const picking = pick || marked.some(Boolean);
     const words = rows.flat();
     if (!words.length) return;
-    const times = timing(words, heard, duration);
+    const times = style.all ? words.map(() => 0) : timing(words, heard, duration);
     let now = 0;
     times.forEach((at, i) => { if (t >= at - 0.02) now = i; });
     const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
@@ -314,7 +351,7 @@
         line.w += space + w;
       }
     }
-    const tall = size * 1.18, top = -((lines.length - 1) * tall) / 2;
+    const tall = size * (style.lead || 1.18), top = -((lines.length - 1) * tall) / 2;
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
     const enter = (name, p) => (name === 'bump' ? { s: 0.86 + 0.14 * out(p) } : (WHOLE[name] || LETTER[name]).at(p, 0, 1));
@@ -346,13 +383,15 @@
         let shown = word, alpha = 1, scale = 1, dy = 0, turn = 0, stretch = 1, soft = 0;
         if (style.mode === 'reveal') { if (since < -0.02) continue; const p = clamp(since / 0.16); alpha = p; scale = 0.7 + 0.3 * back(p); }
         if (style.mode === 'single') { const p = clamp(since / 0.14); scale = 0.75 + 0.25 * back(p); }
+        // The word being said lifts a little out of the line, quickly, and holds there until the next one.
+        if (style.pop && saying && style.mode !== 'single') scale *= 1 + (style.pop - 1) * back(clamp(since / 0.12));
         if (style.mode === 'dim') alpha = said ? 1 : saying ? 0.92 : 0.42;
         if (style.mode === 'type') { shown = word.slice(0, Math.max(0, typed - letters)); if (!shown) continue; }
         // A letter animation chosen for these styles moves them one word at a time.
         // Word animations land on the word as it is said; letter ones sweep across the line.
         if (each) { const p = clamp((t - (each.by === 'word' ? times[n] : n * Math.min(0.08, each.each * 2))) / (each.dur + 0.05)); if (!p) continue; const m = each.at(p, n, words.length); alpha *= m.a ?? 1; scale *= m.s ?? 1; stretch *= m.sx ?? 1; soft = m.blur || 0; dy += (m.y || 0) * 0.5; turn += (m.r || 0) * 0.5; }
         // With a white highlight there is no colour to see, so the other words are dimmed instead.
-        if (style.accent === WHITE && style.mode !== 'box' && (picking ? !marked[n] : style.mode === 'colour' && !saying)) alpha *= 0.6;
+        if (style.accent === WHITE && style.mode !== 'box' && (picking ? !marked[n] : style.mode === 'colour' && !saying)) alpha *= style.dim ?? 0.6;
         g.save();
         g.globalAlpha *= alpha;
         g.translate(at + w / 2, top + row * tall + dy - size * 0.36);
@@ -363,6 +402,7 @@
         wide(word, n);
         if (style.mode === 'box' && (picking ? marked[n] : saying)) { g.fillStyle = style.accent; g.beginPath(); g.roundRect(-size * 0.13, -size * 0.92, w + size * 0.26, size * 1.18, size * 0.22); g.fill(); }
         let face = dark ? '#111111' : style.fill;
+        if (style.grad && !dark) { const k = g.createLinearGradient(0, -size * 0.8, 0, size * 0.12); k.addColorStop(0, style.fill); k.addColorStop(1, style.grad); face = k; }
         if (picking) { if (marked[n] && style.mode !== 'box') face = style.accent; }
         else if (style.mode === 'colour' && saying) face = style.accent;
         else if (style.mode === 'sweep' && (said || saying)) face = style.accent;
@@ -383,7 +423,10 @@
     const blank = Array(n).fill('');
     const cased = (parts) => parts.map((p, i) => { const sample = style.lines[i].sample; return /[A-Z]/.test(sample) && sample === sample.toUpperCase() ? p.toUpperCase() : p; });
     if (text.includes('|')) {
-      const parts = text.split('|').map((p) => p.trim()).filter(Boolean);
+      const all = text.split('|').map((p) => p.trim());
+      // One part for every line keeps an empty part empty: "a | | b" leaves the big line out.
+      if (all.length === n && all.some(Boolean)) return cased(all);
+      const parts = all.filter(Boolean);
       if (parts.length === 1) blank[hero] = parts[0];
       else parts.forEach((p, i) => { const at = Math.min(i, n - 1); blank[at] = `${blank[at]} ${p}`.trim(); });
       return cased(blank);
@@ -458,6 +501,7 @@
         draw(g, clip.dataset.look, w, h, time - from, text.textContent, {
           colour: clip.dataset.colour || text.style.color || undefined, base: clip.dataset.base || undefined,
           spacing: (clip.dataset.spacing ? Number(clip.dataset.spacing) : em) || 0, font: FONTS[clip.dataset.font] ? clip.dataset.font : undefined,
+          leading: Number(clip.dataset.leading) || undefined, gradient: clip.dataset.gradient || undefined,
           duration: long, at, size: parseFloat(text.style.fontSize) / (84 * unit), motion: clip.dataset.motion || undefined,
           heard: clip.dataset.words ? clip.dataset.words.split(' ').map(Number) : undefined, dark: clip.dataset.dark !== undefined, pick: clip.dataset.pick !== undefined,
         });
@@ -485,14 +529,14 @@
 
   /** Draws one caption on a canvas of width w and height h, t seconds after it appears.
    *  texts holds one string per line of the style; `at` is where its middle sits (0 to 1) and how big it is. */
-  function draw(g, id, w, h, t, given, { duration, at = [0.5, 0.5], size = 1, motion, heard, dark, colour, base: plain, spacing = 0, font: face, pick } = {}) {
+  function draw(g, id, w, h, t, given, { duration, at = [0.5, 0.5], size = 1, motion, heard, dark, colour, base: plain, spacing = 0, font: face, pick, leading = 1, gradient } = {}) {
     let style = find(id);
     if (!style) return;
     const base = Math.min(w, h * 1.4) / 600;
     if (style.flow) {
       // The chosen colour goes to whatever the style picks out; with nothing picked out, to the words.
       const marks = pick || String(given).includes('*') || ['colour', 'box', 'sweep', 'key', 'glow'].includes(style.mode);
-      style = { ...style, ls: (style.ls || 0) + spacing, ...(plain && { fill: plain }), ...(colour && (marks ? { accent: colour } : { fill: colour })), ...(face && (style.mode === 'key' ? { key: face } : { font: face })) };
+      style = { ...style, ls: (style.ls || 0) + spacing, lead: (style.lead || 1.18) * leading, ...(gradient && { grad: gradient }), ...(plain && { fill: plain }), ...(colour && (marks ? { accent: colour } : { fill: colour })), ...(face && (style.mode === 'key' ? { key: face } : { font: face })) };
       g.save();
       g.translate(w * at[0], h * at[1]);
       g.scale(base, base);
@@ -525,21 +569,67 @@
     if (lines.length === 1 && texts?.[0] && (texts[0].length > most || broken)) {
       rows = broken ?? balance(texts[0], Math.min(3, Math.ceil(texts[0].length / most)));
       const h = only.h * (rows.length > 2 ? 0.62 : 0.76), middle = only.y - only.h / 2;
-      lines = rows.map((_, i) => ({ ...only, h, w: 0, y: middle + h / 2 + (i - (rows.length - 1) / 2) * h * 1.5, d: (only.d || 0) + i * 0.12 }));
+      lines = rows.map((_, i) => ({ ...only, h, w: 0, y: middle + h / 2 + (i - (rows.length - 1) / 2) * h * 1.5 * leading, d: (only.d || 0) + i * 0.12 }));
     }
+    // How tight the lines sit: 1 is as the style was drawn, less is tighter, about the middle of the block.
+    if (leading !== 1 && lines.length > 1) { const mid = lines.reduce((a, l) => a + l.y, 0) / lines.length; lines = lines.map((l) => ({ ...l, y: mid + (l.y - mid) * leading })); }
     // The colour and font chosen for a caption go to its biggest line; the plain colour to the others.
     const hero = style.lines.reduce((best, l, i) => (l.h > style.lines[best].h ? i : best), 0);
     lines = lines.map((l, i) => {
       const key = style.lines.length === 1 || i === hero;
-      return { ...l, zoom: size, ls: (l.ls || 0) + spacing, ...(key && colour && { fill: colour, ...(l.glow && { glow: [colour, l.glow[1]] }) }), ...(key && face && { font: face, k: 1 }), ...(!key && plain && { fill: plain }) };
+      return { ...l, zoom: size, ls: (l.ls || 0) + spacing, ...(key && colour && { fill: colour, ...(l.glow && { glow: [colour, l.glow[1]] }) }), ...(key && gradient && { fill: { v: [colour || (typeof l.fill === 'string' ? l.fill : (l.fill.v || l.fill.h)[0]), gradient] } }), ...(key && face && { font: face, k: 1 }), ...(!key && plain && { fill: plain }) };
     });
-    if (style.box && style.box.kind !== 'strike') lines.forEach((line, i) => drawBox(g, style, t - i * 0.12, line, rows?.[i] ?? line.sample));
+    // A style that follows the voice starts each line when its first word is said.
+    const voice = (() => {
+      if (!style.voice || !heard || !rows) return null;
+      const all = rows.map((r) => String(r || '').split(/\s+/).filter(Boolean));
+      if (all.reduce((a, r) => a + r.length, 0) !== heard.length) return null;
+      let n = 0;
+      return all.map((r) => { const at = heard.slice(n, n + r.length); n += r.length; return at; });
+    })();
+    // Small lines can sit flush with an edge of the big one, set in by a share of its width.
+    const heroWidth = rows?.[hero] ? fit(g, lines[hero], rows[hero]).width : 0;
+    lines = lines.map((l, i) => {
+      if (!l.anchor || !heroWidth || !rows?.[i]) return l;
+      const own = fit(g, l, rows[i]).width;
+      if (own > heroWidth * 0.95) return l; // a small line wider than the big one stays centred: flush would push it off to one side
+      const edge = lines[hero].x + (l.anchor === 'end' ? heroWidth / 2 : -heroWidth / 2);
+      return { ...l, x: edge + (l.anchor === 'end' ? -own / 2 : own / 2) + (l.ax || 0) * heroWidth };
+    });
+    if (style.box?.kind === 'selection') {
+      // A design tool's selection: guides run off the frame from the box's edges, handles at corners and middles, the frame darkens below.
+      const shown = lines.map((l, i) => ({ l, text: rows?.[i] })).filter((x) => x.text);
+      if (shown.length) {
+        const pad = 10, wide = shown.map(({ l, text }) => fit(g, l, text).width);
+        const left = Math.min(...shown.map(({ l }, i) => l.x - wide[i] / 2)) - pad, right = Math.max(...shown.map(({ l }, i) => l.x + wide[i] / 2)) + pad;
+        const top = Math.min(...shown.map(({ l }) => l.y - l.h * 1.15)) - pad, bottom = Math.max(...shown.map(({ l }) => l.y + l.h * 0.3)) + pad;
+        const X0 = 300 - (w * at[0]) / scale, X1 = 300 + (w * (1 - at[0])) / scale, Y0 = 168 - (h * at[1]) / scale, Y1 = 168 + (h * (1 - at[1])) / scale;
+        const p = expo(clamp(t / 0.45)), fade = clamp(t / 0.3);
+        g.save();
+        const dark = g.createLinearGradient(0, top - 40, 0, Y1);
+        dark.addColorStop(0, 'rgba(0,0,0,0)'); dark.addColorStop(0.35, `rgba(0,0,0,${0.42 * fade})`); dark.addColorStop(1, `rgba(0,0,0,${0.6 * fade})`);
+        g.fillStyle = dark; g.fillRect(X0, top - 40, X1 - X0, Y1 - top + 40);
+        g.strokeStyle = style.box.colour; g.lineWidth = 0.7;
+        g.beginPath();
+        for (const y of [top, bottom]) { const mid = (left + right) / 2; g.moveTo(mid - (mid - X0) * p, y); g.lineTo(mid + (X1 - mid) * p, y); }
+        for (const x of [left, right]) { const mid = (top + bottom) / 2; g.moveTo(x, mid - (mid - Y0) * p); g.lineTo(x, mid + (Y1 - mid) * p); }
+        g.stroke();
+        g.restore();
+        const handles = [[left, top], [(left + right) / 2, top], [right, top], [left, bottom], [(left + right) / 2, bottom], [right, bottom]];
+        g.save(); g.fillStyle = style.box.handle; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 3 * g.getTransform().a;
+        handles.forEach(([x, y], i) => { const q = expo(clamp((t - 0.12 - i * 0.03) / 0.3)); if (q > 0) { g.beginPath(); g.arc(x, y, 3.4 * q, 0, 7); g.fill(); } });
+        g.restore();
+      }
+    }
+    if (style.box && style.box.kind !== 'strike' && style.box.kind !== 'selection') lines.forEach((line, i) => drawBox(g, style, t - i * 0.12, line, rows?.[i] ?? line.sample));
     lines.forEach((own, i) => {
       const set = stacked ? { ...own, x: 300, y: [165, 228, 276][i], h: [74, 40, 34][i], w: 0, k: 1 } : own;
       // A chosen motion replaces the style's own; the lines then follow one another.
       const line = motion ? { ...set, in: motion, d: i * 0.14 } : set;
       const text = rows?.[i] ?? line.sample;
-      const since = t - (line.d || 0);
+      const begins = voice?.[i]?.length ? voice[i][0] : line.d || 0;
+      const said = voice?.[i]?.map((at) => at - begins);
+      const since = t - begins;
       if (!text || since <= 0) return;
       const whole = WHOLE[line.in];
       const m = whole ? whole.at(clamp(since / whole.dur)) : {};
@@ -553,14 +643,14 @@
       g.globalAlpha *= m.a ?? 1;
       if (m.blur > 0.2) g.filter = `blur(${m.blur * scale}px)`;
       const trail = m.smear > 1 ? [0, m.smear] : m.drag > 1 ? [m.drag, 0] : null;
-      if (trail) for (let k = 5; k > 0; k--) { g.save(); g.globalAlpha *= 0.16; g.translate((-trail[0] * k) / 5, (-trail[1] * k) / 5); drawLine(g, line, text, since); g.restore(); }
+      if (trail) for (let k = 5; k > 0; k--) { g.save(); g.globalAlpha *= 0.16; g.translate((-trail[0] * k) / 5, (-trail[1] * k) / 5); drawLine(g, line, text, since, said); g.restore(); }
       // A wipe opens the line from the left; a mask lets it rise out of its own baseline.
       if (m.wipe !== undefined || m.mask !== undefined) {
         const wide = Math.max(fit(g, line, text).width, line.spread ? line.w : 0) + 80;
         g.beginPath(); g.rect(-wide / 2, -line.h * 1.6, wide * (m.wipe ?? 1), line.h * (m.mask === undefined ? 3 : 2.05)); g.clip();
         if (m.mask !== undefined) g.translate(0, line.h * 1.6 * m.mask);
       }
-      drawLine(g, line, text, since);
+      drawLine(g, line, text, since, said);
       g.restore();
     });
     if (style.box?.kind === 'strike') lines.forEach((line, i) => drawBox(g, style, t - i * 0.12, line, rows?.[i] ?? line.sample));
@@ -570,7 +660,7 @@
   const MOTIONS = [
     ['', "Style's own"], ['tumble', 'Letter tumble'], ['drop', 'Letter drop'], ['bounce', 'Bounce'], ['wave', 'Wave'], ['flip', 'Flip'], ['rise', 'Soft rise'], ['arc', 'Arc in'],
     ['track', 'Letters close up'], ['type', 'Typewriter'], ['wordPop', 'Word by word, pop'], ['wordRise', 'Word by word, rise'], ['wordFocus', 'Word by word, focus'], ['wordSmear', 'Word by word, smear'], ['pop', 'Pop'], ['zoom', 'Zoom slam'], ['vslide', 'Blur drop'],
-    ['maskUp', 'Rise from baseline'], ['wipe', 'Wipe'], ['streak', 'Streak'], ['swing', 'Swing in'], ['fade', 'Blur fade'], ['none', 'No animation'],
+    ['maskUp', 'Rise from baseline'], ['wipe', 'Wipe'], ['streak', 'Streak'], ['swing', 'Swing in'], ['fade', 'Blur fade'], ['focus', 'Focus in'], ['none', 'No animation'],
   ];
 
   const api = {

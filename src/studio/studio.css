@@ -162,6 +162,16 @@ kbd { font: inherit; font-size: 12px; background: var(--raised); border-radius: 
 .selection { position: absolute; border: 1.5px solid var(--accent); cursor: move; }
 .handle { position: absolute; width: 11px; height: 11px; background: #fff; border: 2px solid var(--accent); border-radius: 3px; pointer-events: auto; }
 .handle.corner { right: -6px; bottom: -6px; cursor: nwse-resize; } .handle.rotate { left: calc(50% - 6px); top: -24px; border-radius: 50%; cursor: grab; }
+/* Framing footage on the canvas: the whole picture's outline (it may reach past the frame), corner handles to zoom,
+   and the anchor dot that camera moves aim at. */
+.screen.framing { overflow: visible; }
+.frame-tool { position: absolute; inset: 0; }
+.frame-tool__picture { position: absolute; border: 1.5px dashed var(--accent); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+.frame-tool__corner { position: absolute; width: 12px; height: 12px; margin: -7px 0 0 -7px; background: #fff; border: 2px solid var(--accent); border-radius: 3px; pointer-events: auto; }
+.frame-tool__corner.nw, .frame-tool__corner.se { cursor: nwse-resize; } .frame-tool__corner.ne, .frame-tool__corner.sw { cursor: nesw-resize; }
+.frame-tool__anchor { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid #fff; background: var(--accent); box-shadow: 0 0 0 3px rgb(0 0 0 / .35); cursor: grab; pointer-events: auto; }
+.frame-tool__anchor::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #fff; }
+.frame-tool > .tag { left: 6px; top: 6px; }
 .agent-box { position: absolute; border: 2px solid var(--accent); border-radius: 4px; animation: blink .8s ease-in-out infinite alternate; }
 .agent-box .tag { background: var(--accent); }
 @keyframes blink { to { border-color: transparent; } }
@@ -502,6 +512,7 @@ body:has(.setup-gate) .sponsors, body:has(.setup-gate) .premium { position: rela
 .setup-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .setup-panel li { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px; }
 .setup-panel li.required { background: var(--accent-bg); }
+.setup-panel [role="alert"] { color: var(--negative); font-size: 13px; overflow-wrap: anywhere; user-select: text; }
 .setup-panel li p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .setup-panel li small { color: var(--accent); font-weight: 600; }
 .setup-panel code { display: block; margin-top: 6px; font-size: 12px; user-select: all; overflow-wrap: anywhere; }

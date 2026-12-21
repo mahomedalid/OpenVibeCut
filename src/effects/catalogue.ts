@@ -73,6 +73,8 @@ const PACK: Effect[] = [
   move('tr-zoom-out', 'Zoom out', 'Pulls back into the next shot', 'Stepping back to the bigger picture.', 0.4),
   move('tr-roll', 'Vertical roll', 'Rolls up to the next shot', 'The next item of a list.', 0.4),
   move('tr-spin', 'Spin snap', 'A quick turn into the next shot', 'A twist or a surprise, rarely.', 0.45),
+  move('tr-glide', 'Glide', 'A soft drift across the cut', 'Almost anywhere: a calm, smooth change of point.', 0.5),
+  move('tr-dissolve', 'Dissolve', 'A soft dip across the cut', 'The gentlest change: a new thought, a new tone.', 0.42),
   move('tr-flash', 'Flash cut', 'A warm flash across the cut', 'A hit moment: a reveal, a number, a memory.', 0.28),
   move('tr-glitch', 'Glitch slice', 'The picture tears and snaps', 'Something broke, tech, a mistake.', 0.34),
   move('tr-push-up', 'Push up', 'The next shot pushes the last away', 'Moving briskly down a list.', 0.4),

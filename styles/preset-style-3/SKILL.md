@@ -1,13 +1,22 @@
 ---
 name: style-3
-description: The built-in "Style 3" editing style, paper and tall serif for reflective, emotional talk. Read when a video is to be edited in Style 3.
+description: The built-in "Handwritten" editing style, paper and tall serif for reflective, emotional talk. Read when a video is to be edited in Handwritten.
 ---
 
-# Style 3: paper and type
+# Handwritten: paper and type
 
 A guide, not a template. The sample on the Styles page is one video edited this way. Another video gets other
 graphics, other words and other timing. What carries over is the theme: warm film footage, off-white paper,
 a tall serif for what is felt, a plain condensed face for what is said, and things arriving quietly.
+
+## Context first (before any graphic)
+
+1. Run `brain . build` and read every sentence with what the screen shows while it is said; open the stills.
+2. In `production/beats.md`, for each line: what it does (hook, list, turn, proof, feeling, payoff), what the
+   speaker is holding or showing, and the one device it earns with `why:`. Most lines earn none.
+3. **A word means its thing, not its shape.** A device is chosen for what the line means, never because a word
+   sounds or looks like it. Something real in the frame beats any graphic: mark it or show it.
+4. Never two devices at once, never invented figures, names or quotes.
 
 ## Before you build
 
@@ -66,3 +75,11 @@ at most, on the hardest word. Music only if they give you a track they may use.
 - Every word on screen is said, or is a plain label of what is said.
 - Tall words sit under the face, never across eyes or mouth, and fit with margins.
 - Look at a still of every scene: nothing overlaps, crops a head or runs off the frame.
+
+## B-roll
+
+When a line is about something that can be seen (an activity, a place, a product, a process), recommend exactly
+what to add and ask, one line at a time, naming the line, with a fallback:
+`say . "ask: For '<the line>', a clip would show it. Add: <subject, angle, length> | I will add it (recommended) | Stay on me"`
+Their footage is treated in this style's look (below). Never a stock clip presented as theirs.
+Their clips play warm and dim, on paper (card, player, photo) or full screen.

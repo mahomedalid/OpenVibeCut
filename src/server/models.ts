@@ -7,7 +7,9 @@ import { WHISPER } from './captionConfig.ts';
 // Where the speech models live and how to look after them. HyperFrames keeps them in one fixed cache folder, so a
 // different location is a real folder elsewhere with a link left behind where HyperFrames looks.
 
-export const cacheRoot = (home = homedir()) => join(home, '.cache', 'hyperframes');
+/** Where HyperFrames keeps its models: HYPERFRAMES_CACHE_DIR when set (as HyperFrames itself reads it), else ~/.cache/hyperframes on every system. */
+export const cacheRoot = (home?: string) => home ? join(home, '.cache', 'hyperframes')
+  : process.env.HYPERFRAMES_CACHE_DIR ? resolve(process.env.HYPERFRAMES_CACHE_DIR) : join(homedir(), '.cache', 'hyperframes');
 /** The folder we create inside a chosen location. Only folders named like this are ever deleted by a move. */
 export const OURS = 'openvibecut-models';
 const PLACES = { parakeet: 'parakeet', whisper: join('whisper', 'models') } as const;
@@ -124,11 +126,20 @@ export function reveal(path: string) {
 /** The system's folder chooser, where there is one. */
 export function chooseFolder() {
   return new Promise<string>((done, fail) => {
-    if (process.platform !== 'darwin') return fail(new Error('type the full path of the folder instead'));
-    const child = spawn('osascript', ['-e', 'POSIX path of (choose folder with prompt "Where should the speech models be kept?")']);
+    const prompt = 'Where should the speech models be kept?';
+    // The system's own folder picker: AppleScript on a Mac, the Windows folder dialog through PowerShell, zenity on Linux desktops.
+    const [command, args] = process.platform === 'darwin' ? ['osascript', ['-e', `POSIX path of (choose folder with prompt "${prompt}")`]]
+      : process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-STA', '-Command', `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '${prompt}'; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }`]]
+      : ['zenity', ['--file-selection', '--directory', `--title=${prompt}`]];
+    const child = spawn(command, args, { windowsHide: false });
+    child.on('error', () => fail(new Error('type the full path of the folder instead')));
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
-    child.on('error', fail);
-    child.on('close', (code) => (code === 0 && out.trim() ? done(out.trim().replace(/\/$/, '') || sep) : fail(new Error('no folder was chosen'))));
+    child.on('close', (code) => {
+      const chosen = out.trim();
+      if (code !== 0 || !chosen) return fail(new Error('no folder was chosen'));
+      // A drive root keeps its separator ("C:\\", "/"); any other folder loses a trailing one.
+      done(/^[A-Za-z]:[\\/]?$/.test(chosen) ? `${chosen.slice(0, 2)}${sep}` : chosen.replace(/[\\/]+$/, '') || sep);
+    });
   });
 }

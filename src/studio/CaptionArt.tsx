@@ -6,7 +6,7 @@ import './captionFonts.ts';
 export const sampleFor = (id: string) => ALL.find((s) => s.id === id)?.lines?.map((l) => l.sample).join(' | ') ?? 'say it once';
 
 /** One caption drawn by the same code as the video: finished while still, moving when `play` is on. */
-export function CaptionArt({ look, text, motion, play, w = 300, h = 168, size = 1, at }: { look: string; text?: string; motion?: string; play?: boolean; w?: number; h?: number; size?: number; at?: [number, number] }) {
+export function CaptionArt({ look, text, motion, play, w = 300, h = 168, size = 1, at, leading, colour, gradient }: { look: string; text?: string; motion?: string; play?: boolean; w?: number; h?: number; size?: number; at?: [number, number]; leading?: number; colour?: string; gradient?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const g = canvas.current!.getContext('2d')!;
@@ -18,7 +18,7 @@ export function CaptionArt({ look, text, motion, play, w = 300, h = 168, size = 
     const paused = mode === 'reveal' || mode === 'type' ? spoken(0) : Array.from({ length: count }, (_, i) => (i < 2 ? i * 0.3 : 99));
     const draw = (t: number, heard: number[]) => {
       g.clearRect(0, 0, g.canvas.width, g.canvas.height);
-      RVCAP.draw(g, look, g.canvas.width, g.canvas.height, t, words, { motion: motion || undefined, size, at, heard });
+      RVCAP.draw(g, look, g.canvas.width, g.canvas.height, t, words, { motion: motion || undefined, size, at, heard, leading: leading || 1, colour, gradient });
     };
     let frame = 0;
     if (play) {
@@ -29,6 +29,6 @@ export function CaptionArt({ look, text, motion, play, w = 300, h = 168, size = 
     const again = () => { if (!play) draw(2.5, paused); };
     document.fonts.addEventListener('loadingdone', again);
     return () => { cancelAnimationFrame(frame); document.fonts.removeEventListener('loadingdone', again); };
-  }, [look, text, motion, play, size, at?.[0], at?.[1]]);
+  }, [look, text, motion, play, size, at?.[0], at?.[1], leading, colour, gradient]);
   return <canvas ref={canvas} className="caption-art" width={w * 2} height={h * 2} aria-hidden="true" />;
 }

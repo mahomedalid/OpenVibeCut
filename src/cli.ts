@@ -34,7 +34,7 @@ const HELP = `OpenVibeCut
   openvibecut captions <composition-dir> [--source clip-id] [--replace] [--clear] [--style id] [--animation id] [--template id]   caption the speech in the project's clips
   openvibecut palette <composition-dir>             colours taken from the footage
   openvibecut captions <composition-dir> --mark "cap-002=secret; cap-009=Premiere Pro"   highlight only these words
-  openvibecut captions <composition-dir> --set cap-001,cap-002 [--style id] [--animation id] [--place top|middle|low] [--text "A | B"] [--colour #hex] [--base #hex] [--font id] [--spacing em]   restyle some captions
+  openvibecut captions <composition-dir> --set cap-001,cap-002 [--style id] [--animation id] [--place top|middle|low] [--text "A | B"] [--colour #hex] [--base #hex] [--font id] [--spacing em] [--leading 0.5-2] [--gradient #hex]   restyle some captions
   openvibecut captions-styles <composition-dir>   every caption style and animation, and when to use each
   openvibecut captions-templates <composition-dir> [--save --name N --note N --look '{json}' | --delete id]   list, make or remove caption looks
   openvibecut context <composition-dir>             print who the videos are for and the brand, and copy the brand files into the project
@@ -48,6 +48,7 @@ const HELP = `OpenVibeCut
   openvibecut review <composition-dir>             pacing, reading time, safe areas, empty slots, sound
   openvibecut stills <composition-dir> [--at 3,8.5]  one sheet of pictures of the edit, without rendering it
   openvibecut camera <dir> [--shot ID --move M]    list shots, or set a camera move
+  openvibecut broll <project-dir> [--what "money rain" --kind video|image] [--add <link> --name "what it shows"]   find B-roll on Pinterest in your browser, download a pin or page into the library and this project
   openvibecut sfx    <dir> [--add KIND --at S] [--volume V] [--remove ID]
   openvibecut effects <dir> [--add ID --at S --length S --content '{json}' --why "..."] [--set CLIP --content '{json}'] [--remove CLIP]   the "/" effects
   openvibecut frame <composition-dir> --at T[,T] [--crop x,y,w,h] [--out assets/x.png]   exact frame of the reference, or a crop of it to use as an asset
@@ -58,7 +59,7 @@ const HELP = `OpenVibeCut
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { style: { type: 'string' }, animation: { type: 'string' }, place: { type: 'string' }, text: { type: 'string' }, set: { type: 'string' }, mark: { type: 'string' }, content: { type: 'string' }, why: { type: 'string' }, length: { type: 'string' }, strength: { type: 'string' }, clips: { type: 'string' }, move: { type: 'string' }, scale: { type: 'string' }, keep: { type: 'string' }, colour: { type: 'string' }, base: { type: 'string' }, font: { type: 'string' }, spacing: { type: 'string' }, add: { type: 'string' }, remove: { type: 'string' }, volume: { type: 'string' }, file: { type: 'string' }, crop: { type: 'string' }, out: { type: 'string' }, every: { type: 'string' }, shot: { type: 'string' }, at: { type: 'string' }, save: { type: 'boolean' }, delete: { type: 'string' }, name: { type: 'string' }, note: { type: 'string' }, look: { type: 'string' }, source: { type: 'string', multiple: true }, replace: { type: 'boolean' }, platform: { type: 'string' }, clear: { type: 'boolean' }, ratio: { type: 'string' }, template: { type: 'string' }, port: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, format: { type: 'string' }, quality: { type: 'string' }, wait: { type: 'string' }, agent: { type: 'string' }, model: { type: 'string' }, role: { type: 'string' }, id: { type: 'string' }, task: { type: 'string' }, title: { type: 'string' }, brief: { type: 'string' }, files: { type: 'string' }, to: { type: 'string' }, what: { type: 'string' }, take: { type: 'string' }, spans: { type: 'string' }, lang: { type: 'string' }, into: { type: 'string' }, prefix: { type: 'string' }, min: { type: 'string' }, max: { type: 'string' }, focus: { type: 'string' } },
+  options: { style: { type: 'string' }, animation: { type: 'string' }, place: { type: 'string' }, text: { type: 'string' }, set: { type: 'string' }, mark: { type: 'string' }, content: { type: 'string' }, why: { type: 'string' }, length: { type: 'string' }, strength: { type: 'string' }, clips: { type: 'string' }, move: { type: 'string' }, scale: { type: 'string' }, keep: { type: 'string' }, colour: { type: 'string' }, base: { type: 'string' }, font: { type: 'string' }, spacing: { type: 'string' }, leading: { type: 'string' }, gradient: { type: 'string' }, add: { type: 'string' }, remove: { type: 'string' }, volume: { type: 'string' }, file: { type: 'string' }, crop: { type: 'string' }, out: { type: 'string' }, every: { type: 'string' }, shot: { type: 'string' }, at: { type: 'string' }, save: { type: 'boolean' }, delete: { type: 'string' }, name: { type: 'string' }, note: { type: 'string' }, look: { type: 'string' }, source: { type: 'string', multiple: true }, replace: { type: 'boolean' }, platform: { type: 'string' }, clear: { type: 'boolean' }, ratio: { type: 'string' }, template: { type: 'string' }, port: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, format: { type: 'string' }, quality: { type: 'string' }, wait: { type: 'string' }, agent: { type: 'string' }, model: { type: 'string' }, role: { type: 'string' }, id: { type: 'string' }, task: { type: 'string' }, title: { type: 'string' }, brief: { type: 'string' }, files: { type: 'string' }, to: { type: 'string' }, what: { type: 'string' }, take: { type: 'string' }, spans: { type: 'string' }, lang: { type: 'string' }, into: { type: 'string' }, prefix: { type: 'string' }, min: { type: 'string' }, max: { type: 'string' }, focus: { type: 'string' }, kind: { type: 'string' } },
 });
 const [command, directory, input, extra] = positionals;
 
@@ -106,6 +107,28 @@ if (command === 'home') {
     if (!clips.length) throw new Error('there are no video clips in assets/');
     const made = await autocut(root, clips, '', undefined, style ? cutSettings(saved, style) : saved, style && longest(style));
     console.log(`${made.cuts} cuts, ${made.seconds}s from ${made.from}s; ${made.retakes} retakes removed.${made.silent.length ? ` No speech in ${made.silent.join(', ')}: use as supporting material.` : ''} See production/transcript.md.`);
+  } catch (e) { console.error((e as Error).message); process.exit(1); }
+} else if (command === 'broll') {
+  const { searchLink, fromLink, sources } = await import('./server/brollLink.ts');
+  const { list, folder } = await import('./server/broll.ts');
+  const { copyFile, mkdir } = await import('node:fs/promises');
+  const root = resolve(directory), home = dirname(root);
+  try {
+    if (values.what) {
+      const kind = values.kind === 'image' ? 'image' : 'video', url = searchLink(values.what, kind);
+      // The person's own browser, where they are signed in: they pick, the agent downloads what they pick.
+      const opener = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+      await import('node:child_process').then(({ spawn }) => spawn(opener[0] as string, opener[1] as string[], { stdio: 'ignore', detached: true }).unref());
+      console.log(`Opened ${url}\nPick pins there and add each with: broll . --add <pin link> --name "what it shows"`);
+    } else if (values.add) {
+      const got = await fromLink(home, values.add, values.name);
+      const into = join(root, 'assets', `broll-${got.file}`);
+      if (existsSync(join(root, 'compositions'))) { await mkdir(join(root, 'assets'), { recursive: true }); await copyFile(got.path, into); }
+      console.log(`${got.video ? 'Video' : 'Picture'} saved as ${got.file} in ${folder(home)}${existsSync(into) ? ` and assets/broll-${got.file} in this project` : ''}. Source kept in .sources.json.`);
+    } else {
+      const files = await list(home), from = await sources(home);
+      console.log(files.length ? files.map((f) => `${f}${from[f] ? `  <- ${from[f].from}` : ''}`).join('\n') : `The B-roll library (${folder(home)}) is empty.`);
+    }
   } catch (e) { console.error((e as Error).message); process.exit(1); }
 } else if (command === 'sfx' || command === 'camera') {
   const { readFile, writeFile } = await import('node:fs/promises');
@@ -158,8 +181,12 @@ if (command === 'home') {
     else if (action === 'fetch') {
       const { readFile } = await import('node:fs/promises');
       const text = values.spans ?? '';
-      const made = await clipper.fetchPicks(directory, clipper.readPicks(text.startsWith('@') ? await readFile(resolve(text.slice(1)), 'utf8') : text), (line) => console.error(line), 3, { into: values.into, prefix: values.prefix });
-      console.log(`${made.length} clips ready:\n${made.join('\n')}\nNext, in each: cut, captions, camera (see skills/clipper).`);
+      const { made, failed } = await clipper.fetchPicks(directory, clipper.readPicks(text.startsWith('@') ? await readFile(resolve(text.slice(1)), 'utf8') : text), (line) => console.error(line), 3, { into: values.into, prefix: values.prefix, ratio: values.ratio, style: values.style, template: values.template, brief: values.brief });
+      console.log(`${made.length} clips made:\n${made.join('\n')}\nNext: finish each one by following its production/EDIT.md. Do not re-cut them.`);
+      if (failed.length) {
+        console.log(`\n${failed.length} failed:\n${failed.map((f) => `- clip ${f.id}: ${f.error}`).join('\n')}\nRun the same command again to retry only these.`);
+        process.exitCode = 1;
+      }
     } else throw new Error('clip <dir> scan URL | listen | fetch --spans "01 12:30-13:20 | hook | why"');
   } catch (e) { console.error((e as Error).message); process.exit(1); }
 } else if (command === 'outline') {
@@ -219,7 +246,7 @@ if (command === 'home') {
       const used = clean(await import('node:fs/promises').then((f) => f.readFile(join(directory, 'production/captions.json'), 'utf8')).then(JSON.parse).catch(() => undefined));
       const { size, source } = await current(resolve(directory), used);
       const ids = values.set ? values.set.split(',').map((s) => s.trim()).filter(Boolean) : [...source.matchAll(/<div id="(cap-\d+)"/g)].map((m) => m[1]);
-      const after = dressSome(source, size, { ids, look: values.style, motion: values.animation, place: values.place, text: values.text, colour: values.colour, base: values.base, font: values.font, spacing: values.spacing });
+      const after = dressSome(source, size, { ids, look: values.style, motion: values.animation, place: values.place, text: values.text, colour: values.colour, base: values.base, font: values.font, spacing: values.spacing, leading: values.leading, gradient: values.gradient });
       await (await import('node:fs/promises')).writeFile(join(directory, FILE), after);
       console.log(`changed ${ids.join(', ')}`);
     }

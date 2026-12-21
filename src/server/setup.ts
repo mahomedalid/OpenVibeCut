@@ -25,7 +25,8 @@ function speech(s: CaptionSettings, have: Engines): Need[] {
   const model = !english && s.whisperModel.endsWith('.en') ? 'large-v3-turbo' : s.whisperModel;
   const held = !!have.whisper.find((w) => w.model === model)?.installed;
   const runtime = have.runtime?.installed !== false;
-  const covered = parakeetHears(s.language);
+  // Where Parakeet cannot run at all (Windows on ARM), Whisper is the recogniser, whatever was chosen.
+  const covered = parakeetHears(s.language) && !have.parakeet.unsupported;
   const whisper = s.engine === 'whisper' || !covered || (s.engine === 'auto' && !have.parakeet.installed && runtime && held);
   const why = 'Hears what is said: needed for cutting and captions.';
   if (!whisper) return [{ id: 'parakeet', name: 'Parakeet speech model', why, ok: have.parakeet.installed, required: true, install: 'parakeet', mb: SIZES.parakeet }];

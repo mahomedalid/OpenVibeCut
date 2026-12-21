@@ -100,3 +100,38 @@ test('advice depends on how far the voice stands above the noise, and applies no
   assert.deepEqual(advise({ floor: -70, speech: -40, peak: -20, clipped: 0 }).suggest, { level: true });
   assert.match(advise({ floor: -70, speech: -20, peak: 0, clipped: 0.02 }).notes.join(' '), /clipped/);
 });
+
+test('install failures name the cause and the fix, Windows ones included', async () => {
+  const { explainInstallError } = await import('../src/server/captions.ts');
+  assert.match(explainInstallError("'npm.cmd' is not recognized as an internal or external command", 'win32'), /Install Node\.js/);
+  assert.match(explainInstallError('The sherpa-onnx runtime was reinstalled but still does not load (The specified module could not be found.)', 'win32'), /Visual C\+\+ Redistributable/);
+  assert.match(explainInstallError('Could not download encoder.int8.onnx from huggingface.co (fetch failed)', 'win32'), /HTTPS_PROXY/);
+  assert.match(explainInstallError('unable to get local issuer certificate UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'win32'), /NODE_EXTRA_CA_CERTS/);
+  assert.match(explainInstallError('EPERM: operation not permitted, rename', 'win32'), /antivirus or OneDrive/);
+  assert.match(explainInstallError('encoder.int8.onnx did not match its pinned size and sha256', 'linux'), /arrived damaged/);
+  // An unknown failure keeps its own words, without colour codes, and is never empty.
+  assert.equal(explainInstallError('\x1b[31msomething odd\x1b[0m'), 'something odd');
+  assert.match(explainInstallError(''), /without saying why/);
+});
+
+test('Parakeet is offered only where its engine is built', async () => {
+  const { parakeetUnsupported } = await import('../src/server/captions.ts');
+  assert.equal(parakeetUnsupported('win32', 'x64'), undefined);
+  assert.equal(parakeetUnsupported('darwin', 'arm64'), undefined);
+  assert.match(parakeetUnsupported('win32', 'arm64')!, /Windows on ARM/);
+});
+
+test("HyperFrames' JSON answer is read from the last line that parses", async () => {
+  const { jsonAnswer } = await import('../src/server/captions.ts');
+  assert.deepEqual(jsonAnswer('noise\n{"ok":false,"error":{"code":"runtime_error","message":"full reason\\nsecond line"}}\n'), { ok: false, error: { code: 'runtime_error', message: 'full reason\nsecond line' } });
+  assert.equal(jsonAnswer('no json here'), undefined);
+});
+
+test("Node's own folder leads the PATH given to the installer, with one spelling of PATH", async () => {
+  const { envWithNode } = await import('../src/server/captions.ts');
+  const { delimiter } = await import('node:path');
+  const env = envWithNode({ Path: 'C:\\Windows', OTHER: '1' }, 'C:\\Program Files\\nodejs\\node.exe');
+  assert.deepEqual(Object.keys(env).filter((k) => k.toLowerCase() === 'path'), ['Path']);
+  assert.ok(env.Path!.endsWith(`${delimiter}C:\\Windows`));
+  assert.equal(env.OTHER, '1');
+});
