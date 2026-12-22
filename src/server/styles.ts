@@ -72,6 +72,28 @@ export const PRESETS: Style[] = [{
     captionStyles: ['Captions in "neon-serif": write "small | KEY | tail".', 'neon-select for the defining word.', 'neon-number for numbers said.', 'modern for connecting lines with no key word.'],
   },
 }, {
+  id: 'preset-style-8', name: 'Night Class', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-8',
+  about: 'Premium storytelling: footage picked for each line fills the frame, and the ideas build on a stage lit from your own room while your head breaks out of your window.',
+  brief: [
+    'You full screen, footage of what you are saying, or a stage that builds the idea with you in a window below.',
+    'The stage takes your footage’s colours, so every video looks like itself.',
+    'B-roll is planned from your words, line by line, and graphics are drawn for your video. Nothing you did not say.',
+    'One frame that opens, closes and changes shape, hard punch-ins on your short lines, one glowing serif word per line.',
+    'Voice first; swipes, pops and a low hit, kept quiet.',
+  ],
+  habits: { videos: 2, seconds: 87, cuts: { shot: 3, perMinute: 20, hook: 1, pause: 0.22 }, camera: { punch: 0.3, punchScale: 1.2, zoom: 0.05, push: 0.5, pull: 0, shake: 0 }, sound: { effects: 0.4, music: false } },
+  captions: { words: 4, chars: 26, letters: 'spoken', place: 'top', size: 108, punctuation: 'trim', look: 'neon-serif', motion: '' },
+  recipe: {
+    summary: 'A design system with a scene kit: read the full guide skill named at the top of the job and build with its kit.js. Night Class: plan the b-roll from this video’s own words, then show the speaker, footage or a stage by what each line does. Two videos never share a set of pictures.',
+    cuts: ['Remove pauses, fillers and retakes.', 'Change between the speaker, a cover and the stage on the turn of the argument.'],
+    camera: ['The frame moves between full and window in one motion; hard punch-ins on short verdict lines.'],
+    type: ['Small white Inter and one glowing Instrument Serif italic word, in the room’s own colour.'],
+    motion: ['Run setup.mjs with the footage, make the cut-out, then write the scene list for NIGHT.build.', 'Write production/beats.md first: what each line does, what is shown, why, and its source.', 'Draw a graphic for this video with NIGHT.define when no block says it.', 'Ask before downloading footage or photos, and check each licence.'],
+    sound: ['A swipe as the frame moves, a pop as an object lands, a low hit on a punch-in.'],
+    effects: [],
+    captionStyles: ['Captions in "neon-serif" with data-colour and data-gradient from setup: small | KEY | small.'],
+  },
+}, {
   id: 'preset-style-5', name: 'Afterglow', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-5',
   about: 'Neon-lime type that lands on the word that matters, red glass notifications, and dark designed B-roll drawn in glowing line art. Punchy and premium.',
   brief: [
@@ -171,6 +193,33 @@ export const PRESETS: Style[] = [{
     sound: ['A soft click on a typed word, a quiet whoosh on a card. Nothing loud.'],
     effects: ['serif-type on the turning word; paper-band to open; paper-shrink to end.', 'paper-photo, paper-card, paper-player where the line calls for them; none twice in a row.'],
     captionStyles: ['Captions in "style-3", plain, no highlighted words.'],
+  },
+}, {
+  id: 'preset-style-7', name: 'Paper Trail', kind: 'ugc', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-7',
+  about: 'You, cut out onto a paper desk: words on torn strips, a receipt that prints as you list things, red stamps and blue pen loops.',
+  brief: [
+    'Ink words on torn paper strips, each arriving as it is said; one word circled in pen.',
+    'A list you say feeds out as a receipt, item by item. No price you did not say.',
+    'Your room drops away to a paper desk, you stay as a cut-out, and come back for the lines said to the viewer.',
+    'Your agent asks for photos and screenshots to tape down, line by line.',
+    'Your voice first; a paper swipe, a stamp thud, a tick per receipt line.',
+  ],
+  habits: { videos: 1, seconds: 27, cuts: { shot: 2.7, perMinute: 22, hook: 1.7, pause: 0.22 }, camera: { punch: 0.25, punchScale: 1.12, zoom: 0.1, push: 0.5, pull: 0.05, shake: 0 }, sound: { effects: 0.4, music: false } },
+  captions: { words: 4, chars: 22, letters: 'spoken', place: 'low', size: 90, punctuation: 'trim', look: 'trail-strip', motion: '' },
+  recipe: {
+    summary: 'A design system, not a template: read the full guide skill named at the top of the job. Paper Trail: every claim leaves a piece of paper. Strips for lines, a receipt for a list, a stamp for a verdict, a pen loop for the point, the speaker cut out onto a desk. Chosen by what each line means and what is in the frame.',
+    cuts: ['Remove pauses, fillers and retakes.', 'Change the field when the idea changes: room, paper desk, carbon ledger.'],
+    camera: ['A slow push on the real footage; the cut-out drifts, shrinks to a corner to give the page away.'],
+    type: ['Anton for the carrying word, Roboto Condensed 700 for the rest, ink on paper. Blue pen #2447E0 for loops and ticks, red #C42B1C for stamps only.'],
+    motion: [
+      'Desk drop: paper wipes down behind a cut-out of the speaker when the hook turns to the explanation.',
+      'A carbon-blue ledger with the receipt when three or more things are listed.',
+      'A rubber stamp on a no or a warning; a pen loop on the point. Never both at once.',
+      'Their photo or screenshot taped to the desk when a line points at something real.',
+    ],
+    sound: ['A paper swipe for the desk drop, a thud under a stamp, a tick per receipt item.'],
+    effects: [],
+    captionStyles: ['Captions in "trail-strip": write "lead-in | KEY WORDS".', 'trail-receipt for a list: "title | item | item | item | item | item".', 'trail-stamp for a verdict; trail-circle once for the point.'],
   },
 }, {
   id: 'preset-style-4', name: 'Product Drop', kind: 'motion', source: '', made: 0, status: 'ready', progress: '', builtin: true, theme: 'receipts', guide: true, skill: 'preset-style-4',

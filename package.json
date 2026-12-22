@@ -1,6 +1,6 @@
 {
   "name": "openvibecut",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "A complete video editor on your computer, run by the coding agent you already use.",
   "homepage": "https://openvibecut.com",
   "repository": {
@@ -78,6 +78,8 @@
     "skills",
     "templates",
     "styles/preset-style-*/*.md",
+    "styles/preset-style-*/kit.js",
+    "styles/preset-style-*/*.mjs",
     "docs",
     "NOTICE.md",
     "THIRD_PARTY_NOTICES.md"

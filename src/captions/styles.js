@@ -26,6 +26,10 @@
     {"id":"neon-serif","name":"Neon serif","voice":1,"lines":[{"font":"sans500","x":300,"y":146,"h":17,"sample":"I think the most","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"start","ax":0.1,"in":"wordRise"},{"font":"serif","x":300,"y":200,"h":50,"sample":"powerful","fill":{"v":["#eef79a","#d8fc44","#aefc1c"]},"bold":2.2,"glow":["#9cff1a",11],"in":"focus"},{"font":"sans500","x":300,"y":222,"h":15,"sample":"Purpose","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"end","ax":-0.12,"in":"wordRise"}],"own":true},
     {"id":"neon-select","name":"Neon serif, selected","voice":1,"box":{"kind":"selection","colour":"rgba(156,255,90,.55)","handle":"#ffffff"},"lines":[{"font":"sans500","x":300,"y":146,"h":17,"sample":"I think the most","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"start","ax":0.1,"in":"wordRise"},{"font":"serif","x":300,"y":200,"h":50,"sample":"powerful","fill":{"v":["#eef79a","#d8fc44","#aefc1c"]},"bold":2.2,"glow":["#9cff1a",11],"in":"focus"},{"font":"sans500","x":300,"y":222,"h":15,"sample":"Purpose","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","anchor":"end","ax":-0.12,"in":"wordRise"}],"own":true},
     {"id":"neon-number","name":"Neon number","voice":1,"lines":[{"font":"sans500","x":300,"y":150,"h":17,"sample":"and it can get","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","in":"wordRise"},{"font":"sans900i","x":300,"y":200,"h":40,"sample":"$10,000","fill":{"v":["#eef79a","#d8fc44","#aefc1c"]},"ls":-0.03,"glow":["#9cff1a",12],"count":1,"in":"focus"},{"font":"sans500","x":300,"y":226,"h":16,"sample":"for millions of people","fill":"#ffffff","ls":-0.03,"shade":"rgba(0,0,0,.35)","in":"wordRise"}],"own":true},
+    {"id":"trail-strip","name":"Paper strips","voice":1,"lines":[{"font":"narrow","x":300,"y":164,"h":22,"sample":"What it actually","fill":"#17181c","strip":{"fill":"#f3f3ef","tilt":-0.022},"in":"wipe"},{"font":"cond","x":300,"y":220,"h":38,"sample":"Costs you","fill":"#17181c","strip":{"fill":"#f3f3ef","tilt":0.014},"in":"wipe"}],"own":true},
+    {"id":"trail-circle","name":"Paper strips, circled","voice":1,"lines":[{"font":"narrow","x":300,"y":112,"h":20,"sample":"and most importantly","fill":"#17181c","strip":{"fill":"#f3f3ef","tilt":-0.02},"in":"wipe"},{"font":"cond","x":300,"y":214,"h":56,"sample":"Time","fill":"#17181c","strip":{"fill":"#f3f3ef","tilt":0.012},"ring":"#2447e0","in":"focus"},{"font":"hand","x":300,"y":262,"h":24,"sample":"your own","fill":"#ffffff","shade":"rgba(0,0,0,.6)","in":"wipe"}],"own":true},
+    {"id":"trail-stamp","name":"Rubber stamp","voice":1,"lines":[{"font":"narrow","x":300,"y":148,"h":21,"sample":"is not making you","fill":"#17181c","strip":{"fill":"#f3f3ef","tilt":-0.018},"in":"wipe"},{"font":"cond","x":300,"y":238,"h":52,"sample":"$75","fill":"#c42b1c","stamp":"#c42b1c","rot":-0.07,"in":"stamp"}],"own":true},
+    {"id":"trail-receipt","name":"Receipt","voice":1,"box":{"kind":"receipt","paper":"#f3f3ef","pen":"#2447e0"},"lines":[{"font":"cond","x":300,"y":76,"h":34,"sample":"$75 facial","fill":"#17181c","in":"wipe"},{"font":"narrow","x":300,"y":122,"h":21,"sample":"disposables","fill":"#17181c","in":"wipe"},{"font":"narrow","x":300,"y":160,"h":21,"sample":"disposables","fill":"#17181c","in":"wipe"},{"font":"narrow","x":300,"y":198,"h":21,"sample":"processing fees","fill":"#17181c","in":"wipe"},{"font":"narrow","x":300,"y":236,"h":21,"sample":"disposables","fill":"#17181c","in":"wipe"},{"font":"narrow","x":300,"y":274,"h":21,"sample":"overhead","fill":"#17181c","in":"wipe"}],"own":true},
     {"id":"lime-glow","name":"Lime glow","voice":1,"lines":[{"font":"geo800","x":300,"y":150,"h":22,"sample":"If the","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"start","ax":0.14,"in":"wordRise"},{"font":"geo800","x":300,"y":206,"h":60,"sample":"Prospects","fill":{"v":["#f3ff9c","#e0fd55","#c8f02c"]},"ls":-0.05,"glow":["#c8ff24",12],"in":"focus"},{"font":"geo800","x":300,"y":243,"h":22,"sample":"meet you","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"end","ax":-0.08,"in":"wordRise"}],"own":true},
     {"id":"lime-glow-fill","name":"Lime glow fill","voice":1,"lines":[{"font":"geo800","x":300,"y":150,"h":22,"sample":"even if","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"start","ax":0.14,"in":"wordRise"},{"font":"geo800","x":300,"y":206,"h":60,"sample":"You record","fill":{"v":["#f3ff9c","#e0fd55","#c8f02c"]},"ls":-0.05,"glow":["#c8ff24",12],"karaoke":"rgba(255,255,255,.9)","in":"focus"},{"font":"geo800","x":300,"y":243,"h":22,"sample":"you are unsure","fill":"#ffffff","ls":-0.045,"shade":"rgba(0,0,0,.45)","anchor":"end","ax":-0.08,"in":"wordRise"}],"own":true},
     {"id":"drag-orange","name":"Orange doodle","lines":[{"font":"geo800","x":298.5,"y":135.0,"w":260.4,"h":50.4,"sample":"Simply","fill":"#ffffff","in":"tumble","k":0.944},{"font":"marker","x":298.5,"y":206.4,"w":417.9,"h":63.3,"sample":"Drag & Drop","fill":{"h":["#ff9500","#ffb74a","#ff9500"]},"d":0.1,"rim":1,"in":"tumble","k":0.938},{"font":"geo800","x":354.7,"y":254.7,"w":169.1,"h":35.7,"sample":"Presets","fill":"#ffffff","d":0.2,"in":"tumble","k":0.83}]},
@@ -156,6 +160,8 @@
     wipe: { dur: 0.45, at: (p) => ({ wipe: out(p) }) },
     maskUp: { dur: 0.4, at: (p) => ({ mask: 1 - out(p) }) },
     none: { dur: 0.001, at: () => ({}) },
+    // A rubber stamp: falls from large and lands hard.
+    stamp: { dur: 0.22, at: (p) => ({ a: clamp(p * 3), s: 1 + 0.7 * (1 - out(p)), blur: 6 * (1 - out(p)) }) },
     swing: { dur: 0.55, at: (p) => ({ x: 150 * (1 - out(p)), y: 46 * (1 - out(p)), r: 0.35 * (1 - back(p)), s: 0.2 + 0.8 * out(p), a: clamp(p * 4) }) },
   };
 
@@ -270,6 +276,74 @@
       const p = out(clamp((t - 0.1) / 0.6));
       g.fillStyle = box.colour; g.fillRect(x, y, w * p, h);
     }
+  }
+
+  // Paper: the same "torn" edge every time it is drawn, so the editor and the export match.
+  const torn = (i) => (Math.sin(i * 91.7) * 43758.5453) % 1;
+
+  /** A torn strip or sheet with a soft shadow under it. Ragged on the short sides, or along the foot. */
+  function sheet(g, x, y, w, h, fill, seed, foot) {
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.32)'; g.shadowBlur = 9 * g.getTransform().a; g.shadowOffsetY = 4 * g.getTransform().a;
+    g.fillStyle = fill; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y);
+    if (foot) {
+      g.lineTo(x + w, y + h);
+      const teeth = Math.ceil(w / 14);
+      for (let i = 1; i <= teeth; i++) { g.lineTo(x + w - (i - 0.5) * (w / teeth), y + h + 7); g.lineTo(x + w - i * (w / teeth), y + h); }
+    } else {
+      for (let i = 1; i <= 5; i++) g.lineTo(x + w + torn(seed + i) * 5, y + (h * i) / 5);
+      for (let i = 5; i >= 1; i--) g.lineTo(x + torn(seed + i + 9) * 5, y + (h * (i - 1)) / 5);
+    }
+    g.closePath(); g.fill(); g.restore();
+  }
+
+  /** A loop drawn round the word by hand, a little past where it began. */
+  function ring(g, colour, width, h, p) {
+    if (p <= 0) return;
+    g.save(); g.strokeStyle = colour; g.lineWidth = 4.2; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+    const steps = 80, to = Math.round(steps * out(p));
+    for (let i = 0; i <= to; i++) {
+      const a = -2.4 + (i / steps) * Math.PI * 2.3, wobble = 1 + 0.05 * Math.sin(a * 2.3) + (i / steps) * 0.07;
+      const x = Math.cos(a) * (width / 2 + h * 0.62) * wobble, y = -h * 0.48 + Math.sin(a) * h * 1.02 * wobble;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.stroke(); g.restore();
+  }
+
+  /** What a line stands on, drawn in the line's own place so it moves with it. */
+  function backing(g, line, text, index) {
+    if (!line.strip && !line.stamp) return;
+    const { width, h } = fit(g, line, text);
+    if (line.strip) {
+      g.save(); g.rotate(line.strip.tilt || 0);
+      sheet(g, -width / 2 - h * 0.45, -h * 1.34, width + h * 0.9, h * 1.72, line.strip.fill, index * 17 + text.length);
+      g.restore();
+    }
+    if (line.stamp) {
+      sheet(g, -width / 2 - h * 0.42, -h * 1.34, width + h * 0.84, h * 1.68, '#f3f3ef', index * 31 + text.length);
+      g.save(); g.strokeStyle = line.stamp; g.lineWidth = h * 0.085;
+      g.beginPath(); g.roundRect(-width / 2 - h * 0.26, -h * 1.2, width + h * 0.52, h * 1.4, h * 0.14); g.stroke(); g.restore();
+    }
+  }
+
+  /** A receipt: the sheet feeds out as far as the last item said, each item ticked off with a pen dash. */
+  function receipt(g, box, lines, rows, at) {
+    const shown = lines.map((line, i) => ({ line, text: rows?.[i], since: at(i) })).filter((x) => x.text);
+    if (!shown.length || shown[0].since <= 0) return;
+    const wide = Math.max(...shown.map(({ line, text }, i) => fit(g, line, text).width + (i ? 34 : 0)));
+    const left = 300 - wide / 2 - 34, top = shown[0].line.y - shown[0].line.h - 26;
+    let foot = shown[0].line.y + 14;
+    shown.forEach(({ line, since }, i) => { if (i) foot += (line.y + 14 - foot) * expo(clamp(since / 0.45)); });
+    const fed = expo(clamp(shown[0].since / 0.45));
+    sheet(g, left, top, wide + 68, (foot - top) * fed, box.paper, 3, true);
+    g.save(); g.strokeStyle = box.pen; g.lineWidth = 4.2; g.lineCap = 'round';
+    shown.forEach(({ line, since }, i) => {
+      const p = out(clamp((since - 0.2) / 0.25));
+      if (!i || !p) return;
+      const x = left + 34, y = line.y - line.h * 0.42;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 18 * p, y - 3 * p); g.stroke();
+    });
+    g.restore();
   }
 
   // Everyday styles: any number of words, wrapped to the frame, following the voice word by word.
@@ -596,6 +670,11 @@
       const edge = lines[hero].x + (l.anchor === 'end' ? heroWidth / 2 : -heroWidth / 2);
       return { ...l, x: edge + (l.anchor === 'end' ? -own / 2 : own / 2) + (l.ax || 0) * heroWidth };
     });
+    if (style.box?.kind === 'receipt') {
+      const widths = lines.map((l, i) => (rows?.[i] ? fit(g, l, rows[i]).width : 0));
+      const wide = Math.max(...widths.map((v, i) => v + (i && v ? 34 : 0)));
+      lines = lines.map((l, i) => (widths[i] ? { ...l, x: 300 - wide / 2 + (i ? 34 : 0) + widths[i] / 2 } : l));
+    }
     if (style.box?.kind === 'selection') {
       // A design tool's selection: guides run off the frame from the box's edges, handles at corners and middles, the frame darkens below.
       const shown = lines.map((l, i) => ({ l, text: rows?.[i] })).filter((x) => x.text);
@@ -621,7 +700,8 @@
         g.restore();
       }
     }
-    if (style.box && style.box.kind !== 'strike' && style.box.kind !== 'selection') lines.forEach((line, i) => drawBox(g, style, t - i * 0.12, line, rows?.[i] ?? line.sample));
+    if (style.box?.kind === 'receipt') receipt(g, style.box, lines, rows, (i) => t - (voice?.[i]?.length ? voice[i][0] : lines[i].d || i * 0.5));
+    if (style.box && !['strike', 'selection', 'receipt'].includes(style.box.kind)) lines.forEach((line, i) => drawBox(g, style, t - i * 0.12, line, rows?.[i] ?? line.sample));
     lines.forEach((own, i) => {
       const set = stacked ? { ...own, x: 300, y: [165, 228, 276][i], h: [74, 40, 34][i], w: 0, k: 1 } : own;
       // A chosen motion replaces the style's own; the lines then follow one another.
@@ -650,7 +730,9 @@
         g.beginPath(); g.rect(-wide / 2, -line.h * 1.6, wide * (m.wipe ?? 1), line.h * (m.mask === undefined ? 3 : 2.05)); g.clip();
         if (m.mask !== undefined) g.translate(0, line.h * 1.6 * m.mask);
       }
+      backing(g, line, text, i);
       drawLine(g, line, text, since, said);
+      if (line.ring) { const { width, h } = fit(g, line, text); ring(g, line.ring, width, h, clamp((since - 0.3) / 0.55)); }
       g.restore();
     });
     if (style.box?.kind === 'strike') lines.forEach((line, i) => drawBox(g, style, t - i * 0.12, line, rows?.[i] ?? line.sample));
