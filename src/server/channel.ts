@@ -50,7 +50,13 @@ export interface Presence extends Identity { state: 'offline' | 'listening' | 'w
 const OFFLINE: Presence = { state: 'offline', since: 0, seen: 0 };
 
 export function detectAgent(env: Record<string, string | undefined> = process.env): Identity {
-  const agent = env.OPENVIBECUT_AGENT ?? (env.CLAUDECODE ? 'Claude Code' : env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.CODEX_SANDBOX_NETWORK_DISABLED ? 'Codex' : env.OPENCODE ? 'OpenCode' : undefined);
+  const agent = env.OPENVIBECUT_AGENT ?? (
+    env.CLAUDECODE ? 'Claude Code'
+      : env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.CODEX_SANDBOX_NETWORK_DISABLED ? 'Codex'
+        : env.GITHUB_COPILOT || env.GITHUB_COPILOT_AGENT || env.VSCODE_COPILOT_CHAT ? 'GitHub Copilot'
+          : env.OPENCODE ? 'OpenCode'
+            : undefined
+  );
   return { agent, model: env.OPENVIBECUT_MODEL ?? env.ANTHROPIC_MODEL };
 }
 

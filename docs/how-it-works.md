@@ -5,7 +5,7 @@
 | Part | What it does |
 | --- | --- |
 | The app | A local server and a browser editor. Does the mechanical work: transcribing, removing pauses, drawing captions and effects, exporting. |
-| Your agent | Claude Code, Codex or another coding agent you already use. Does the looking, deciding and designing. |
+| Your agent | Claude Code, Codex, GitHub Copilot in VS Code or another coding agent you already use. Does the looking, deciding and designing. |
 | The project folder | One folder per video. Both you and the agent edit the same files. |
 
 OpenVibeCut has no AI service of its own and needs no API key. The agent runs on your own account and usage counts against your plan.

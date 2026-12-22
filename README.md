@@ -29,7 +29,7 @@ Add your footage and say what you want. Your agent cuts, captions, frames and an
 
 ## Install
 
-You need Windows 10 or newer, macOS or Linux with a desktop screen, Node 22.18 or newer, Google Chrome and a coding agent such as Claude Code or Codex.
+You need Windows 10 or newer, macOS or Linux with a desktop screen, Node 22.18 or newer, Google Chrome and a coding agent such as Claude Code, Codex or GitHub Copilot in VS Code.
 
 macOS and Linux:
 
@@ -76,6 +76,7 @@ The installer adds the command for you. Restart the agent, then type:
 | --- | --- |
 | Claude Code | `/openvibecut connect` |
 | Codex | `$openvibecut connect` |
+| GitHub Copilot in VS Code | Open `.github/prompts/openvibecut.prompt.md` from Chat, or run `/openvibecut connect` |
 
 Any other agent: press **Connect agent** in the app, choose **Other** and paste the prompt into it. Your agent works on your own plan.
 

@@ -4,7 +4,7 @@
 
 - Node 22.18 or newer
 - Google Chrome
-- A coding agent such as Claude Code or Codex
+- A coding agent such as Claude Code, Codex or GitHub Copilot in VS Code
 
 ## Install
 
@@ -47,7 +47,19 @@ If you used the installer, it has already added the `openvibecut` command. From 
 node src/cli.ts install
 ```
 
-Restart the agent, then type `/openvibecut connect` (Claude Code) or `$openvibecut connect` (Codex). Leave it running: it waits for what you do in the browser. It stops on its own after 30 minutes with nothing to do, so type connect again when you come back.
+Restart the agent, then type `/openvibecut connect` (Claude Code), `$openvibecut connect` (Codex), or use the `/openvibecut` prompt in VS Code Copilot Chat. Leave it running: it waits for what you do in the browser. It stops on its own after 30 minutes with nothing to do, so type connect again when you come back.
+
+### GitHub Copilot in VS Code
+
+Open this repository in VS Code with GitHub Copilot Chat enabled. The repository provides:
+
+- `.github/copilot-instructions.md` for project-wide Copilot instructions.
+- `.github/agents/openvibecut.agent.md` for an OpenVibeCut editing agent.
+- `.github/prompts/openvibecut.prompt.md` for `/openvibecut` chat prompts.
+- `.github/skills/openvibecut/SKILL.md` for the OpenVibeCut workflow.
+- `.vscode/mcp.json` for the local OpenVibeCut MCP server.
+
+When Copilot offers the MCP server, enter the absolute path to the video project you want to edit. You can also run `node src/cli.ts home` and use the VS Code tasks under **Terminal > Run Task**.
 
 With another agent, copy the connect prompt shown in the app and paste it into the agent.
 

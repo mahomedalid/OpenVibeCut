@@ -1,0 +1,21 @@
+{
+  "servers": {
+    "openvibecut": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/src/cli.ts",
+        "mcp",
+        "${input:openvibeProject}"
+      ]
+    }
+  },
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "openvibeProject",
+      "description": "Absolute path to the OpenVibeCut project directory",
+      "default": "${workspaceFolder}"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OpenVibeCut: Home",
+      "type": "npm",
+      "script": "home",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "OpenVibeCut: Typecheck",
+      "type": "npm",
+      "script": "typecheck",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "OpenVibeCut: Test",
+      "type": "npm",
+      "script": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "OpenVibeCut: Build",
+      "type": "npm",
+      "script": "build",
+      "problemMatcher": ["$tsc"]
+    }
+  ]
+}

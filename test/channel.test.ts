@@ -9,6 +9,9 @@ import { ask, detectAgent, notes, presence, say, stopRequests, takeRequests } fr
 test('detects the agent from its environment', () => {
   assert.equal(detectAgent({ CLAUDECODE: '1' }).agent, 'Claude Code');
   assert.equal(detectAgent({ CODEX_SANDBOX: 'x' }).agent, 'Codex');
+  assert.equal(detectAgent({ GITHUB_COPILOT: '1' }).agent, 'GitHub Copilot');
+  assert.equal(detectAgent({ VSCODE_COPILOT_CHAT: '1' }).agent, 'GitHub Copilot');
+  assert.equal(detectAgent({ OPENVIBECUT_AGENT: 'My Agent' }).agent, 'My Agent');
   assert.equal(detectAgent({}).agent, undefined);
 });
 
