@@ -55,6 +55,8 @@ All of these install the latest release.
 
 The app goes into `~/.openvibecut` and your videos into `~/OpenVibeCut`. If the installer says the command is not on your PATH, follow the line it prints.
 
+These installers install the upstream release. To run the code from your fork locally, use the source steps below.
+
 ## Start
 
 ```bash
@@ -101,10 +103,10 @@ openvibecut doctor     # says ok, or what to fix, line by line
 
 Footage, projects, speech recognition and exports stay on your computer. What your agent reads to edit, such as the transcript and still frames, goes to its provider under your agreement with them.
 
-## Work on the code
+## Run from your fork
 
 ```bash
-git clone https://github.com/manoswe/OpenVibeCut.git
+git clone https://github.com/mahomedalid/OpenVibeCut.git
 cd OpenVibeCut
 npm install && npm run build
 npm run home           # then open http://127.0.0.1:4500

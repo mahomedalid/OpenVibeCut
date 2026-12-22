@@ -28,10 +28,10 @@ Open a new terminal afterwards so it finds `openvibecut`.
 
 All of these install the latest release.
 
-This installs the editor and adds the agent command. To work on the code instead:
+These commands install the upstream release. To run your fork locally instead:
 
 ```bash
-git clone https://github.com/manoswe/OpenVibeCut.git openvibecut
+git clone https://github.com/mahomedalid/OpenVibeCut.git openvibecut
 cd openvibecut
 npm install && npm run build
 npm run home
@@ -41,7 +41,7 @@ Open http://127.0.0.1:4500.
 
 ## Connect your agent
 
-The installer has already added the `openvibecut` command. From a clone, add it once:
+If you used the installer, it has already added the `openvibecut` command. From a clone, add it once:
 
 ```bash
 node src/cli.ts install
